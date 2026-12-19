@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "infotelix-cli"
+version = "0.1.0"
+description = "Client Videotex/Minitel dans le terminal"
+requires-python = ">=3.9"
+dependencies = ["websocket-client>=1.7,<2"]
+
+[project.scripts]
+infotelix = "infotelix.main:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
