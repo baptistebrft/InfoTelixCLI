@@ -1,50 +1,66 @@
 # Info Télix CLI
 
-Client expérimental Minitel/Vidéotex pour Windows et Linux, exécuté entièrement dans un terminal.
+**Version de travail : 0.3.1**
 
-## État et limites connues
+Cette version corrige notamment la fuite des attributs ANSI entre cellules, ajoute la répétition des mosaïques en mode HOLD et améliore la conversion des trames WebSocket texte. Les tests locaux ne remplacent pas une validation sur une vraie session MiniPAVI.
 
-Cette livraison fournit une connexion WebSocket, un modèle d'écran 40×24, un parseur incrémental d'un sous-ensemble des commandes Minitel documentées, un rendu ANSI et une gestion clavier/terminal multiplateforme. Les touches directionnelles et les touches F1 à F4 sont traduites vers quelques codes Minitel usuels.
+Client expérimental Minitel / Vidéotex pour Linux et Windows, entièrement dans le terminal (aucune fenêtre de navigateur).
 
-**Ce n'est pas encore un émulateur certifié fidèle à tous les terminaux Minitel.** Les jeux de caractères nationaux, les attributs globaux avancés, le mode mixte, la gestion complète des mosaïques CEPT2 (formes disjointes/continues), les séquences de terminal M2 et toutes les touches de fonction restent à compléter et à valider avec des captures de référence. Le rendu des mosaïques utilise les six points Braille Unicode pour représenter les six blocs de chaque cellule dans un terminal texte. Cela améliore nettement le rendu, mais reste une approximation : la séparation exacte, les DRCS et les particularités de chaque terminal ne sont pas reproduits à l’identique. Cette version ne doit donc pas être présentée comme remplissant déjà l'objectif de fidélité absolue.
+## Ce qui a été reconstruit
 
-Le protocole MiniPAVI est un flux binaire transporté sur WebSocket. Cette application transmet les touches sous forme de trames binaires et ne journalise pas les octets reçus.
+- Grille Vidéotex de **40 × 24 caractères**.
+- Conservation du code reçu pour chaque caractère, au lieu de convertir les mosaïques en symboles Braille.
+- Mode G0 (alphabétique) et mode G1 (semi-graphique / mosaïque).
+- Conversion des motifs mosaïques 2 × 3 vers les caractères Unicode *Sextant Blocks* (U+1FB00 à U+1FB3F). Les motifs sont ainsi dessinés avec leurs six points réels, et non avec un caractère générique.
+- Couleurs de premier plan et d'arrière-plan, clignotement, masquage, inversion et soulignement.
+- Commandes de déplacement, effacement, retour chariot, positionnement du curseur et répétition.
+- Transport WebSocket binaire et transmission des octets clavier.
+
+Le terminal doit faire au moins **40 colonnes × 24 lignes**. Une cellule Vidéotex correspond à une colonne du terminal : la grille conserve exactement ses 40 colonnes et 24 lignes.
+
+### Police de caractères
+
+Le rendu des mosaïques utilise les caractères Unicode *Symbols for Legacy Computing* (Sextant Blocks). Il faut une police de terminal qui contient ces caractères, par exemple une version récente de **Noto Sans Symbols 2**. Si la police ne les contient pas, le terminal peut afficher des carrés de remplacement même si le décodage est correct.
+
+## Limites honnêtes
+
+Cette reconstruction corrige le défaut majeur de l'ancienne version (substitution Braille) et implémente un noyau de commandes Vidéotex. Elle n'est pas encore certifiée conforme à tous les modèles Minitel : le jeu G2 complet, les variantes nationales, le mode mixte, les séquences étendues propres à certains terminaux et toutes les touches de fonction restent à compléter et à valider sur des flux de référence. Les tests unitaires ne remplacent pas un essai en direct sur MiniPAVI.
 
 ## Prérequis
 
 - Python 3.9 ou supérieur
+- Linux ou Windows avec terminal ANSI
 - Connexion réseau
-- Terminal ANSI : Windows Terminal recommandé sous Windows 10/11 ; terminal compatible ANSI sous Linux
-- Au moins 80 colonnes × 25 lignes
-
-## Publication sur GitHub
-
-1. Extrayez `InfoTelix.zip`.
-2. Créez un dépôt GitHub public vide.
-3. Publiez le contenu du dossier `InfoTelix` à la racine de la branche `main`.
-4. Dans `install.sh` et `install.bat`, renseignez la variable `GITHUB_REPO_URL` avec l'URL HTTPS réelle du dépôt, par exemple `https://github.com/UTILISATEUR/DEPOT` (remplacez par votre vraie URL).
-5. Commitez ces deux modifications.
-
-Aucune URL de dépôt n'est préremplie volontairement.
+- Terminal d'au moins 40 × 24
 
 ## Installation Linux
+
+Depuis le dossier extrait du ZIP :
 
 ```bash
 chmod +x install.sh
 ./install.sh
 ```
 
-L'installateur crée un environnement virtuel sous `~/.local/opt/infotelix` et la commande sous `~/.local/bin/infotelix`. Si `~/.local/bin` n'est pas dans le PATH, ajoutez-le à votre profil shell puis ouvrez un nouveau terminal.
+Installation manuelle possible :
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+infotelix
+```
 
 ## Installation Windows
 
-Ouvrez PowerShell ou CMD dans le dossier contenant `install.bat`, puis exécutez :
+Depuis le dossier extrait du ZIP, lancer `install.bat`. Installation manuelle possible :
 
-```bat
-install.bat
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\activate
+python -m pip install .
+infotelix
 ```
-
-Python 3 doit être installé et accessible via le lanceur `py`. L'installateur ajoute le dossier de commande au PATH utilisateur avec `setx` ; ouvrez un nouveau terminal ensuite. Windows Terminal est recommandé ; l'ancien CMD peut avoir un rendu ANSI/couleurs moins homogène.
 
 ## Utilisation
 
@@ -52,38 +68,35 @@ Python 3 doit être installé et accessible via le lanceur `py`. L'installateur 
 infotelix
 ```
 
-Serveur par défaut : `wss://cli.kozo.ovh:8181/`.
+Serveur par défaut configuré : `wss://cli.kozo.ovh:8181/`.
 
-Pour tester une autre adresse sans modifier les fichiers :
+Pour choisir un autre serveur :
 
 ```bash
-infotelix --server wss://cli.kozo.ovh:8181/
+infotelix --server wss://go.minipavi.fr:8181/
 ```
 
 Ou définir `INFOTELIX_SERVER` dans l'environnement.
 
-`Ctrl+C` ou `Ctrl+]` quitte l'application. L'état du terminal est restauré à la fermeture.
-
-## Désinstallation
-
-Linux :
-
-```bash
-rm -rf ~/.local/opt/infotelix ~/.local/bin/infotelix
-rm -f ~/Desktop/InfoTelix.desktop
-```
-
-Windows : supprimez `%LOCALAPPDATA%\Programs\InfoTelix`, `%LOCALAPPDATA%\InfoTelix-bin` et le raccourci éventuel. Retirez aussi `%LOCALAPPDATA%\InfoTelix-bin` du PATH utilisateur via les paramètres Windows.
-
-## Dépendances
-
-`websocket-client` uniquement.
+`Ctrl+C` ou `Ctrl+]` quitte le programme. L'état du terminal est restauré à la fermeture.
 
 ## Tests
 
-Les tests unitaires vérifient la taille de grille, le texte, l'effacement, le positionnement du curseur, la répétition et un sous-ensemble des attributs de couleur. La syntaxe des scripts shell est vérifiable localement ; l'installateur Windows n'a pas été exécuté sous Windows. La connexion à `cli.kozo.ovh` et le comportement complet du service distant doivent être testés depuis un poste disposant d'un accès réseau ; ils ne sont pas déclarés validés dans cette archive.
+```bash
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
 
-## Références
+Les tests couvrent la grille, le curseur, les commandes C1 7/8 bits, les changements G0/G1, l'effacement, la répétition et les motifs mosaïques. Ils ne valident pas encore une session réseau réelle.
 
-- MiniPAVI : https://github.com/ludosevilla/minipavi
-- Site MiniPAVI : https://www.minipavi.fr/
+## Références techniques
+
+- [Code source MiniPAVI](https://github.com/ludosevilla/minipavi)
+- [Site MiniPAVI](https://www.minipavi.fr/)
+- [Description du format Vidéotex](https://anto80.com/fr-fr/format-minitel-videotex)
+
+
+## Décodage Vidéotex
+
+Le parseur accepte les commandes C1 sous leurs deux formes : octet 8 bits (0x80–0x9F) et séquence 7 bits ESC + 0x40–0x5F. Il conserve les octets graphiques GR au lieu de supprimer systématiquement leur bit de poids fort. L'écran est rendu sur une grille terminal 40 × 24, une colonne par cellule Vidéotex.
+
+Le jeu G2 et les extensions DRCS ne sont pas encore complets. La compatibilité avec chaque passerelle MiniPAVI doit être confirmée par un essai de connexion réel.
