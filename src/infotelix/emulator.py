@@ -47,10 +47,8 @@ def mosaic_pattern(code: int, separated: bool = False) -> int:
     raw = code & 0x1F
     if code & 0x40:
         raw |= 0x20
-    # Sextant ordering: left top/middle/bottom, then right top/middle/bottom.
-    return (((raw >> 0) & 1) << 0) | (((raw >> 2) & 1) << 1) | \
-           (((raw >> 4) & 1) << 2) | (((raw >> 1) & 1) << 3) | \
-           (((raw >> 3) & 1) << 4) | (((raw >> 5) & 1) << 5)
+    # Unicode sextant bit order matches the six Videotex mosaic cells.
+    return raw & 0x3F
 
 
 @dataclass
@@ -216,13 +214,39 @@ class VideotexParser:
     def _byte(self, b):
         s = self.screen
         # Parser sub-states must consume their parameter bytes before C1 handling.
+        if self.state == 'us':
+            if b == 0x23:
+                self.drcs_header_count = 0
+                self.state = 'drcs_header'
+            else:
+                self.cursor_bytes = bytearray([b])
+                self.state = 'cursor'
+            return
+        if self.state == 'drcs_header':
+            self.drcs_header_count += 1
+            if self.drcs_header_count == 1 and b != 0x20:
+                self.state = 'drcs_start'
+            elif self.drcs_header_count >= 5:
+                self.state = 'drcs_start'
+            return
+        if self.state == 'drcs_start':
+            if b == 0x30:
+                self.state = 'drcs_read'
+            return
+        if self.state == 'drcs_read':
+            if b == 0x1F:
+                self.state = 'us'
+            elif b == 0x30:
+                # End of one character definition; next definition follows.
+                self.state = 'drcs_read'
+            return
         if self.state == 'cursor':
             self.cursor_bytes.append(b)
             if len(self.cursor_bytes) == 2:
                 row, col = self.cursor_bytes
                 # Minitel US coordinates are 0x40-based and include status row.
                 s.y = max(0, min(ROWS - 1, row - 0x40))
-                s.x = max(0, min(COLS - 1, col - 0x40))
+                s.x = max(0, min(COLS - 1, col - 0x41))
                 self.cursor_bytes.clear()
                 self.state = 'normal'
             return
@@ -249,23 +273,55 @@ class VideotexParser:
             if b == 0x5B:
                 self.csi_buffer.clear(); self.state = 'csi'
             elif b == 0x23:
-                self.state = 'esc_hash'
-            elif b in (0x28, 0x29):
-                self.state = 'esc_charset'
-                self.esc_intermediates = bytearray([b])
+                self.state = 'mask_global'
+            elif b == 0x28:
+                self.state = 'drcs_g0'
+            elif b == 0x29:
+                self.state = 'drcs_g1'
+            elif b in (0x39, 0x3A, 0x3B):
+                self.state = {0x39: 'pro1', 0x3A: 'pro2', 0x3B: 'pro3'}[b]
             elif 0x40 <= b <= 0x5F:
                 self._serial_attribute(b)
                 self.state = 'normal'
             else:
                 self.state = 'normal'
             return
-        if self.state == 'esc_hash':
-            # Global masking extension is recognized; no visual effect in a TTY.
+        if self.state == 'mask_global':
+            self.state = 'mask_global_2' if b == 0x20 else 'normal'
+            return
+        if self.state == 'mask_global_2':
             self.state = 'normal'
             return
-        if self.state == 'esc_charset':
+        if self.state == 'drcs_g0':
+            self.state = 'drcs_g0_2' if b == 0x20 else 'normal'
+            return
+        if self.state == 'drcs_g0_2':
             self.state = 'normal'
-            self.esc_intermediates.clear()
+            return
+        if self.state == 'drcs_g1':
+            self.state = 'drcs_g1_2' if b == 0x20 else 'normal'
+            return
+        if self.state == 'drcs_g1_2':
+            self.state = 'normal'
+            return
+        if self.state == 'pro1':
+            self.state = 'normal'
+            return
+        if self.state == 'pro2':
+            self.pro2_command = b
+            self.state = 'pro2_operand'
+            return
+        if self.state == 'pro2_operand':
+            self.state = 'normal'
+            return
+        if self.state == 'pro3':
+            self.pro3_count = 1
+            self.state = 'pro3_payload'
+            return
+        if self.state == 'pro3_payload':
+            self.pro3_count += 1
+            if b < 0x20 or self.pro3_count >= 3:
+                self.state = 'normal'
             return
         if self.state == 'g2':
             if b in (0x41, 0x42, 0x43, 0x48, 0x4B):
@@ -308,7 +364,7 @@ class VideotexParser:
             elif b == 0x1A: self._print(0x7F)
             elif b == 0x1B: self.state = 'esc'
             elif b == 0x1E: s.x, s.y = 0, 1
-            elif b == 0x1F: self.cursor_bytes.clear(); self.state = 'cursor'
+            elif b == 0x1F: self.cursor_bytes.clear(); self.state = 'us'
             return
         if b <= 0x7F:
             if self.state == 'separator':

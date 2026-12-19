@@ -70,7 +70,7 @@ class ParserTests(unittest.TestCase):
     def test_cursor_position_includes_status_row(self):
         p = VideotexParser()
         p.feed(bytes([0x1f, 0x42, 0x45]) + b'X')
-        self.assertEqual(p.screen.cells[2][5].char, 'X')
+        self.assertEqual(p.screen.cells[2][4].char, 'X')
 
     def test_clear_screen_resets_to_first_content_row(self):
         p = VideotexParser()
@@ -90,6 +90,28 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(p.screen.cells[1][0].char, 'R')
         self.assertEqual(p.screen.cells[1][0].fg, 1)
 
+
+    def test_pro_commands_are_not_leaked_as_screen_text(self):
+        p = VideotexParser()
+        p.feed(bytes([0x1B, 0x39, 0x7B, 0x1B, 0x3A, 0x69, 0x43,
+                      0x1B, 0x3A, 0x10, 0x41, 0x1B, 0x3B, 0x61, 0x58, 0x51]) + b'OK')
+        visible = ''.join(c.char for row in p.screen.cells for c in row)
+        self.assertNotIn('i', visible)
+        self.assertNotIn('Q', visible)
+        self.assertEqual(''.join(c.char for c in p.screen.cells[1][:2]), 'OK')
+        self.assertEqual(p.screen.x, 2)
+
+    def test_drcs_selection_sequence_is_consumed(self):
+        p = VideotexParser()
+        p.feed(bytes([0x1B, 0x28, 0x20, 0x42]) + b'OK')
+        self.assertEqual(''.join(c.char for c in p.screen.cells[1][:2]), 'OK')
+
+    def test_drcs_definition_does_not_move_cursor_or_leak_data(self):
+        p = VideotexParser()
+        p.feed(bytes([0x1F, 0x23, 0x20, 0x20, 0x20, 0x42, 0x49,
+                      0x30, 0x41, 0x42, 0x43, 0x1F, 0x41, 0x41]) + b'Z')
+        self.assertEqual(p.screen.cells[1][0].char, 'Z')
+
     def test_renderer_smoke_and_all_25_rows(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
@@ -106,7 +128,7 @@ class ParserTests(unittest.TestCase):
         old = renderer.terminal_size
         renderer.terminal_size = lambda: Size()
         try:
-            self.assertEqual(viewport_origin(True), (10, 30))
+            self.assertEqual(viewport_origin(True), (10, 10))
             self.assertEqual(viewport_origin(False), (0, 0))
         finally:
             renderer.terminal_size = old

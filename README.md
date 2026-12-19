@@ -1,6 +1,6 @@
 # Info Télix CLI
 
-**Version de travail : 0.3.3**
+**Version de travail : 0.3.4**
 
 Cette version corrige le décalage provoqué par les attributs série, adopte la grille Minitel 40 × 25 (ligne d’état comprise) et ajoute les accents/symboles G2 français les plus courants. Les tests locaux ne remplacent pas une validation sur une vraie session MiniPAVI.
 
@@ -16,7 +16,7 @@ Client expérimental Minitel / Vidéotex pour Linux et Windows, entièrement dan
 - Commandes de déplacement, effacement, retour chariot, positionnement du curseur et répétition.
 - Transport WebSocket binaire et transmission des octets clavier.
 
-Le terminal doit faire au moins **40 colonnes × 25 lignes**. Une cellule Vidéotex correspond à une colonne du terminal : la grille conserve exactement ses 40 colonnes et 25 lignes.
+Le terminal doit faire au moins **80 colonnes × 25 lignes**. Chaque colonne Vidéotex est affichée sur deux colonnes de terminal pour compenser la hauteur des caractères monospace : la grille source reste exactement à 40 × 25.
 
 ### Police de caractères
 
@@ -24,7 +24,7 @@ Le rendu des mosaïques utilise les caractères Unicode *Symbols for Legacy Comp
 
 ## Limites honnêtes
 
-Cette version corrige notamment le décalage causé par les attributs série, qui ne doivent pas consommer de cellule, et passe à la grille de référence 40×25. Elle implémente un noyau de commandes Vidéotex. Elle n'est pas encore certifiée conforme à tous les modèles Minitel : le jeu G2 complet, les variantes nationales, le mode mixte, les extensions DRCS et toutes les touches de fonction restent à compléter et à valider sur des flux de référence. Les tests unitaires ne remplacent pas un essai en direct sur MiniPAVI.
+Cette version corrige notamment le décalage causé par les attributs série, qui ne doivent pas consommer de cellule, et passe à la grille de référence 40×25. Elle implémente un noyau de commandes Vidéotex. Elle n'est pas encore certifiée conforme à tous les modèles Minitel : le jeu G2 complet, les variantes nationales, le mode mixte, les extensions DRCS et toutes les touches de fonction restent à compléter et à valider sur des flux de référence. Les séquences PRO, de sélection DRCS et de définition DRCS sont consommées afin de ne pas afficher leurs octets comme du texte. Les tests unitaires ne remplacent pas un essai en direct sur MiniPAVI.
 
 ## Prérequis
 

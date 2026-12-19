@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "infotelix-cli"
-version = "0.3.3"
+version = "0.3.4"
 description = "Client Videotex/Minitel dans le terminal"
 requires-python = ">=3.9"
 dependencies = ["websocket-client>=1.7,<2"]

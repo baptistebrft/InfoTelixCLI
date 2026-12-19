@@ -8,16 +8,21 @@ def terminal_size():
     return shutil.get_terminal_size((80, 30))
 
 
+# Terminal cells are much taller than they are wide. Doubling each source
+# column makes the rendered page landscape, close to the 320x250 Minitel ratio.
+DISPLAY_COLS = COLS * 2
+
+
 def viewport_origin(center=True):
     size = terminal_size()
     if not center:
         return 0, 0
-    return max(0, (size.lines - ROWS) // 2), max(0, (size.columns - COLS) // 2)
+    return max(0, (size.lines - ROWS) // 2), max(0, (size.columns - DISPLAY_COLS) // 2)
 
 
 def size_ok():
     size = terminal_size()
-    return size.columns >= COLS and size.lines >= ROWS
+    return size.columns >= DISPLAY_COLS and size.lines >= ROWS
 
 
 def _rgb(code, foreground=True):
@@ -47,10 +52,10 @@ def render(screen, center=True):
                 style += '\x1b[5m'
             if cell.underline and not cell.mosaic:
                 style += '\x1b[4m'
-            out.append(style + _cell_glyph(cell))
+            out.append(style + (_cell_glyph(cell) * 2))
     out.append('\x1b[0m')
     if screen.cursor_visible:
-        out.append(f'\x1b[{top + screen.y + 1};{left + screen.x + 1}H\x1b[?25h')
+        out.append(f'\x1b[{top + screen.y + 1};{left + screen.x * 2 + 1}H\x1b[?25h')
     else:
         out.append('\x1b[?25l')
     sys.stdout.write(''.join(out))
@@ -59,5 +64,5 @@ def render(screen, center=True):
 
 def show_too_small():
     sys.stdout.write('\x1b[0m\x1b[2J\x1b[HTerminal trop petit pour Info Télix CLI.\r\n')
-    sys.stdout.write(f'Agrandissez la fenêtre à au moins {COLS} colonnes x {ROWS} lignes.\r\n')
+    sys.stdout.write(f'Agrandissez la fenêtre à au moins {DISPLAY_COLS} colonnes x {ROWS} lignes.\r\n')
     sys.stdout.flush()
