@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # À modifier après publication du dépôt.
-GITHUB_REPO_URL="https://github.com/baptistebrft/InfoTelixCLI"
+GITHUB_REPO_URL=""
 
 APP_DIR="${HOME}/.local/opt/infotelix"
 BIN_DIR="${HOME}/.local/bin"

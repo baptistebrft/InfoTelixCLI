@@ -29,9 +29,13 @@ def render(screen):
         for cell in row:
             ch = " " if cell.conceal else cell.char
             if cell.mosaic:
-                # A terminal has no native Minitel semigraphics font. The byte is
-                # retained in the model; the renderer displays a stable glyph.
-                ch = "▦" if ch != " " else " "
+                # Videotex G1 mosaics use five low bits plus bit 6 for the
+                # sixth 2x3 block. Unicode Braille has the same 2x3 layout
+                # in its first six dots, so it provides a real per-cell
+                # approximation instead of the old one-glyph placeholder.
+                code = ord(cell.char) if cell.char else 0x20
+                mask = (code & 0x1F) | (0x20 if code & 0x40 else 0)
+                ch = chr(0x2800 + mask)
             style = _ansi_fg(cell.fg) + _ansi_bg(cell.bg)
             if cell.flash:
                 style += "\x1b[5m"

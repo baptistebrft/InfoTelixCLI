@@ -6,7 +6,7 @@ Client expérimental Minitel/Vidéotex pour Windows et Linux, exécuté entière
 
 Cette livraison fournit une connexion WebSocket, un modèle d'écran 40×24, un parseur incrémental d'un sous-ensemble des commandes Minitel documentées, un rendu ANSI et une gestion clavier/terminal multiplateforme. Les touches directionnelles et les touches F1 à F4 sont traduites vers quelques codes Minitel usuels.
 
-**Ce n'est pas encore un émulateur certifié fidèle à tous les terminaux Minitel.** Les jeux de caractères nationaux, les attributs globaux avancés, le mode mixte, la gestion complète des mosaïques CEPT2 (formes disjointes/continues), les séquences de terminal M2 et toutes les touches de fonction restent à compléter et à valider avec des captures de référence. Le rendu des mosaïques utilise actuellement un glyphe de substitution : il ne reproduit pas fidèlement les pixels des mosaïques. Cette version ne doit donc pas être présentée comme remplissant déjà l'objectif de fidélité absolue.
+**Ce n'est pas encore un émulateur certifié fidèle à tous les terminaux Minitel.** Les jeux de caractères nationaux, les attributs globaux avancés, le mode mixte, la gestion complète des mosaïques CEPT2 (formes disjointes/continues), les séquences de terminal M2 et toutes les touches de fonction restent à compléter et à valider avec des captures de référence. Le rendu des mosaïques utilise les six points Braille Unicode pour représenter les six blocs de chaque cellule dans un terminal texte. Cela améliore nettement le rendu, mais reste une approximation : la séparation exacte, les DRCS et les particularités de chaque terminal ne sont pas reproduits à l’identique. Cette version ne doit donc pas être présentée comme remplissant déjà l'objectif de fidélité absolue.
 
 Le protocole MiniPAVI est un flux binaire transporté sur WebSocket. Cette application transmet les touches sous forme de trames binaires et ne journalise pas les octets reçus.
 
@@ -52,12 +52,12 @@ Python 3 doit être installé et accessible via le lanceur `py`. L'installateur 
 infotelix
 ```
 
-Serveur par défaut : `wss://cli.kozo.ovh:8181`.
+Serveur par défaut : `wss://cli.kozo.ovh:8181/`.
 
 Pour tester une autre adresse sans modifier les fichiers :
 
 ```bash
-infotelix --server wss://go.minipavi.fr:8181
+infotelix --server wss://cli.kozo.ovh:8181/
 ```
 
 Ou définir `INFOTELIX_SERVER` dans l'environnement.

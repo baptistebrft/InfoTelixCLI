@@ -10,6 +10,17 @@ class ParserTests(unittest.TestCase):
             render(VideotexParser().screen)
         self.assertIn("\x1b[H", output.getvalue())
 
+    def test_mosaic_renderer_uses_pattern_glyph(self):
+        import contextlib, io
+        from infotelix.renderer import render
+        p = VideotexParser()
+        p.feed(bytes([0x0E, 0x21]))  # mosaic mode, first block
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            render(p.screen)
+        self.assertIn(chr(0x2801), output.getvalue())
+        self.assertNotIn("▦", output.getvalue())
+
     def test_grid_size(self):
         p = VideotexParser()
         self.assertEqual(len(p.screen.cells), ROWS)
