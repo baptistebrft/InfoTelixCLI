@@ -1,14 +1,14 @@
-# Journal des modifications
+# Changelog
 
-## 0.3.1 — Correctifs d’affichage et de décodage
+## 0.3.3 — Correction du décodage et géométrie Minitel
 
-- Réinitialisation des attributs ANSI avant chaque cellule pour éviter que le clignotement et le soulignement contaminent les cellules suivantes.
-- Ajout du maintien de la dernière mosaïque avec HOLD MOSAIC et de sa désactivation avec RELEASE MOSAIC.
-- Conversion plus prudente des trames WebSocket texte : les valeurs Latin-1/C1 sont préservées et le texte Unicode hors Latin-1 reste encodable.
-- Ajout de tests de régression pour les attributs, les flux fragmentés et le maintien des mosaïques.
+- Grille portée à 40 × 25 cellules, ligne d'état comprise.
+- Curseur initial placé sur la première ligne de contenu (ligne 1, index 0).
+- Correction majeure : les attributs série (couleurs, clignotement, masquage, soulignement, inversion) ne consomment plus de cellule.
+- Ajout des accents français et symboles G2 les plus courants via SS2.
+- Prise en charge des séquences CSI de positionnement et d'effacement.
+- Amélioration du rendu des mosaïques G1 et de leur attribut de séparation.
+- Nettoyage de l'archive : suppression des anciens artefacts de build.
+- Tests unitaires recentrés sur le comportement de référence MiniPavi.
 
-## Limites connues
-
-- Le jeu G2, les DRCS, les variantes de terminaux et certaines séquences étendues ne sont pas intégralement émulés.
-- Aucun essai de connexion MiniPAVI en direct n’a été effectué pendant la génération de cette archive.
-- Les caractères Sextant dépendent de la police et du comportement du terminal utilisé.
+La validation sur une session réelle MiniPAVI reste nécessaire ; cette version ne prétend pas émuler toutes les extensions DRCS ou tous les modèles Minitel.
