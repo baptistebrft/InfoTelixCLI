@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 REM A modifier apres publication du depot.
-set "GITHUB_REPO_URL="
+set "GITHUB_REPO_URL=https://github.com/baptistebrft/InfoTelixCLI"
 
 echo === Installation Info Telix CLI ===
 where py >nul 2>nul
