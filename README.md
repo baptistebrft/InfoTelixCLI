@@ -1,37 +1,55 @@
 # Info Télix CLI
 
-**Version de travail : 0.3.4**
+**Version : 0.3.10**
 
-Cette version corrige le décalage provoqué par les attributs série, adopte la grille Minitel 40 × 25 (ligne d’état comprise) et ajoute les accents/symboles G2 français les plus courants. Les tests locaux ne remplacent pas une validation sur une vraie session MiniPAVI.
+Client Minitel / Vidéotex expérimental pour Linux et Windows, entièrement dans le terminal (aucune fenêtre de navigateur).
 
-Client expérimental Minitel / Vidéotex pour Linux et Windows, entièrement dans le terminal (aucune fenêtre de navigateur).
+## Cette version
 
-## Ce qui a été reconstruit
+Le moteur de décodage a été repris autour d'une machine à états issue du protocole de référence MiniPavi/Miedit, au lieu d'interpréter les commandes de contrôle avec une série de règles approximatives.
 
-- Grille Vidéotex de **40 × 25 caractères**, ligne d’état comprise (conforme aux dimensions du projet de référence).
-- Conservation du code reçu pour chaque caractère, au lieu de convertir les mosaïques en symboles Braille.
-- Mode G0 (alphabétique) et mode G1 (semi-graphique / mosaïque).
-- Conversion des motifs mosaïques 2 × 3 vers les caractères Unicode *Sextant Blocks* (U+1FB00 à U+1FB3F). Les motifs sont ainsi dessinés avec leurs six points réels, et non avec un caractère générique.
-- Couleurs de premier plan et d'arrière-plan, clignotement, masquage, inversion et soulignement.
-- Commandes de déplacement, effacement, retour chariot, positionnement du curseur et répétition.
+- Grille logique **40 × 25**, ligne d'état comprise.
+- Jeux G0 (alphanumérique), G1 (mosaïques) et G2 (accents/symboles français).
+- Commandes C0, attributs ESC et équivalents C1 8 bits.
+- Attributs série différés : fond, soulignement et masquage appliqués au délimiteur prévu.
+- Couleurs, clignotement, inversion, soulignement, séparation des mosaïques et tailles doubles (rendu terminal approché).
+- Positionnement US, déplacement, effacement, répétition et séquences PRO1/PRO2/PRO3 reconnues par la table de référence.
+- Sélection et définition DRCS G0/G1. Les glyphes DRCS sont réduits à six sous-pixels pour rester affichables dans un terminal texte ; le rendu n'est donc pas pixel-identique à un Minitel.
 - Transport WebSocket binaire et transmission des octets clavier.
+- Page centrée, avec une cellule Minitel rendue sur deux colonnes de terminal.
 
-Le terminal doit faire au moins **80 colonnes × 25 lignes**. Chaque colonne Vidéotex est affichée sur deux colonnes de terminal pour compenser la hauteur des caractères monospace : la grille source reste exactement à 40 × 25.
+Le terminal doit faire au moins **80 colonnes × 25 lignes** (40 avec `--compact`), plus 2 lignes pour la barre des touches si possible. Une police contenant les caractères Unicode *Sextant Blocks* (U+1FB00 à U+1FB3F) est recommandée pour les mosaïques.
 
-### Police de caractères
+## Limites connues
 
-Le rendu des mosaïques utilise les caractères Unicode *Symbols for Legacy Computing* (Sextant Blocks). Il faut une police de terminal qui contient ces caractères, par exemple une version récente de **Noto Sans Symbols 2**. Si la police ne les contient pas, le terminal peut afficher des carrés de remplacement même si le décodage est correct.
+Info Télix reste un client expérimental : il n'a pas encore été certifié sur tous les modèles Minitel ni sur toutes les passerelles MiniPAVI. Les modes mixtes, certains contrôles avancés et les glyphes DRCS haute résolution sont approximés ou non rendus à l'identique. Les tests unitaires valident le décodeur local, pas une session réseau réelle. Un essai réel MiniPAVI reste nécessaire avant de déclarer l'émulation complète.
 
-## Limites honnêtes
+## Touches Minitel
 
-Cette version corrige notamment le décalage causé par les attributs série, qui ne doivent pas consommer de cellule, et passe à la grille de référence 40×25. Elle implémente un noyau de commandes Vidéotex. Elle n'est pas encore certifiée conforme à tous les modèles Minitel : le jeu G2 complet, les variantes nationales, le mode mixte, les extensions DRCS et toutes les touches de fonction restent à compléter et à valider sur des flux de référence. Les séquences PRO, de sélection DRCS et de définition DRCS sont consommées afin de ne pas afficher leurs octets comme du texte. Les tests unitaires ne remplacent pas un essai en direct sur MiniPAVI.
+| Touche PC | Touche Minitel |
+|---|---|
+| F1 / Entrée | Envoi |
+| F2 / Page haut | Retour |
+| F3 | Répétition |
+| F4 / Fin | Guide |
+| F5 | Annulation |
+| F6 / Début | Sommaire |
+| F7 / Retour arrière / Suppr | Correction |
+| F8 / Page bas | Suite |
+| F9 | Connexion / Fin |
+
+Les flèches déplacent le curseur. `Ctrl+]` ou `Ctrl+C` quitte.
+
+## Options
+
+`--compact` (page de 40 colonnes), `--spaced` (lettres espacées), `--no-splash` (sans animation), `--no-center`, `--dump FICHIER`, `--server URL`.
 
 ## Prérequis
 
 - Python 3.9 ou supérieur
 - Linux ou Windows avec terminal ANSI
 - Connexion réseau
-- Terminal d'au moins 40 × 25
+- Terminal d’au moins 80 colonnes × 25 lignes
 
 ## Installation Linux
 
@@ -42,7 +60,7 @@ chmod +x install.sh
 ./install.sh
 ```
 
-Installation manuelle possible :
+Installation manuelle :
 
 ```bash
 python3 -m venv .venv
@@ -53,7 +71,7 @@ infotelix
 
 ## Installation Windows
 
-Depuis le dossier extrait du ZIP, lancer `install.bat`. Installation manuelle possible :
+Depuis le dossier extrait du ZIP, lancer `install.bat`. Installation manuelle :
 
 ```powershell
 py -3 -m venv .venv
@@ -68,7 +86,7 @@ infotelix
 infotelix
 ```
 
-Serveur par défaut configuré : `wss://cli.kozo.ovh:8181/`.
+Serveur par défaut : `wss://cli.kozo.ovh:8181/`.
 
 Pour choisir un autre serveur :
 
@@ -76,9 +94,19 @@ Pour choisir un autre serveur :
 infotelix --server wss://go.minipavi.fr:8181/
 ```
 
-Ou définir `INFOTELIX_SERVER` dans l'environnement.
+Le serveur peut également être défini avec `INFOTELIX_SERVER`. `Ctrl+C` ou `Ctrl+]` quitte le programme.
 
-`Ctrl+C` ou `Ctrl+]` quitte le programme. L'état du terminal est restauré à la fermeture.
+Pour enregistrer les octets bruts reçus (diagnostic d'un affichage incorrect) :
+
+```bash
+infotelix --dump capture.bin
+```
+
+Pour désactiver le centrage :
+
+```bash
+infotelix --no-center
+```
 
 ## Tests
 
@@ -86,28 +114,8 @@ Ou définir `INFOTELIX_SERVER` dans l'environnement.
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-Les tests couvrent la grille, le curseur, les commandes C1 7/8 bits, les changements G0/G1, l'effacement, la répétition et les motifs mosaïques. Ils ne valident pas encore une session réseau réelle.
+Les tests couvrent les jeux G0/G1/G2, les motifs mosaïques, les attributs série, les commandes C1, les séquences PRO et DRCS, le curseur, la grille 40 × 25 et le rendu centré.
 
-## Références techniques
+## Référence technique
 
-- [Code source MiniPAVI](https://github.com/ludosevilla/minipavi)
-- [Site MiniPAVI](https://www.minipavi.fr/)
-- [Description du format Vidéotex](https://anto80.com/fr-fr/format-minitel-videotex)
-
-
-## Décodage Vidéotex
-
-Le parseur traite les commandes série sans déplacer le curseur, prend en charge les déplacements, les mosaïques G1, les accents/symboles G2 usuels et les séquences de positionnement. La grille rendue est de 40 × 25 cellules, statut compris.
-
-Le jeu G2 courant (symboles et accents français usuels) est pris en charge ; les extensions DRCS et certains modes avancés ne sont pas encore complets. La compatibilité avec chaque passerelle MiniPAVI doit être confirmée par un essai de connexion réel.
-
-
-### Affichage et centrage
-
-Par défaut, la page Videotex 40×25 est centrée dans la fenêtre du terminal. Pour désactiver le centrage :
-
-```bash
-infotelix --no-center
-```
-
-La taille physique des caractères dépend de la police et du zoom configurés dans votre émulateur de terminal. Pour agrandir la page à l'écran, augmentez le zoom/la taille de police du terminal (par exemple `Ctrl` + `+`). Le client conserve la géométrie Minitel de 40×25 cellules.
+Le comportement du décodeur a été vérifié en comparant les transitions du protocole avec l'émulateur MiniPavi/Miedit fourni comme référence. Info Télix utilise une implémentation Python indépendante et un rendu terminal propre.
