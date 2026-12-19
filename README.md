@@ -52,7 +52,7 @@ Python 3 doit être installé et accessible via le lanceur `py`. L'installateur 
 infotelix
 ```
 
-Serveur par défaut : `wss://go.kozo.ovh:8181`.
+Serveur par défaut : `wss://cli.kozo.ovh:8181`.
 
 Pour tester une autre adresse sans modifier les fichiers :
 
@@ -81,7 +81,7 @@ Windows : supprimez `%LOCALAPPDATA%\Programs\InfoTelix`, `%LOCALAPPDATA%\InfoTel
 
 ## Tests
 
-Les tests unitaires vérifient la taille de grille, le texte, l'effacement, le positionnement du curseur, la répétition et un sous-ensemble des attributs de couleur. La syntaxe des scripts shell est vérifiable localement ; l'installateur Windows n'a pas été exécuté sous Windows. La connexion à `go.kozo.ovh` et le comportement complet du service distant doivent être testés depuis un poste disposant d'un accès réseau ; ils ne sont pas déclarés validés dans cette archive.
+Les tests unitaires vérifient la taille de grille, le texte, l'effacement, le positionnement du curseur, la répétition et un sous-ensemble des attributs de couleur. La syntaxe des scripts shell est vérifiable localement ; l'installateur Windows n'a pas été exécuté sous Windows. La connexion à `cli.kozo.ovh` et le comportement complet du service distant doivent être testés depuis un poste disposant d'un accès réseau ; ils ne sont pas déclarés validés dans cette archive.
 
 ## Références
 

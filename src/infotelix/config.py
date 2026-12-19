@@ -1,7 +1,7 @@
 """Runtime configuration."""
 import os
 
-DEFAULT_SERVER = "wss://go.kozo.ovh:8181"
+DEFAULT_SERVER = "wss://cli.kozo.ovh:8181"
 SCREEN_COLUMNS = 40
 SCREEN_ROWS = 24
 MIN_TERM_COLUMNS = 80
