@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.0.0 — Application de bureau
+
+Réécriture complète : Info Télix devient une application graphique native
+(Qt / PySide6) pour Windows, macOS et Linux. Le client en mode terminal
+(versions 0.3.x) est retiré.
+
+- Écran Minitel rendu au point près : police bitmap 8 × 10, mosaïques
+  continues et disjointes, DRCS 8 × 10, double hauteur et largeur, format 4:3,
+  trame cathodique optionnelle, mode monochrome du Minitel 1B.
+- Nouveau décodeur Vidéotex : attributs de zone calculés par rangée à partir
+  des délimiteurs, séquences CSI complètes, C1 8 bits, mode rouleau,
+  réponses PRO1 ENQROM et position du curseur, écho local piloté par PRO3,
+  traits du jeu G0 propres au terminal (0x60, 0x7B-0x7E).
+- Clavier AZERTY, touches de direction et pavé de fonctions cliquables ;
+  Connexion/Fin raccroche réellement, Maj + Connexion/Fin transmet la touche.
+- Touches de fonction au clavier PC : F1-F9 et équivalents (Entrée, Échap,
+  Début, Fin, Page préc./suiv., Retour arrière).
+- Lettres accentuées transmises en G2, comme un clavier Minitel.
+- Ouverture de pages `.vdt`, enregistrement du flux reçu, capture PNG,
+  copie du texte de l'écran.
+- Exécutables Windows, macOS et Linux compilés par GitHub Actions.
+- 46 tests unitaires.
+
+
 ## 0.3.10 — Grandes tailles et tracés
 
 - Double hauteur et double largeur : le caractère n’est plus dupliqué sur deux lignes ; il est affiché une seule fois, en gras, sur la ligne du bas (double hauteur) ou sur la première des deux cellules (double largeur).
