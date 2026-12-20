@@ -1,28 +1,75 @@
-# Changelog
+# Journal des modifications
 
-## 1.0.0 — Application de bureau
+Les changements notables d'Info Télix sont consignés ici. Le format suit
+[Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet adopte
+le [versionnage sémantique](https://semver.org/lang/fr/).
 
-Réécriture complète : Info Télix devient une application graphique native
-(Qt / PySide6) pour Windows, macOS et Linux. Le client en mode terminal
-(versions 0.3.x) est retiré.
+## [Non publié]
 
-- Écran Minitel rendu au point près : police bitmap 8 × 10, mosaïques
-  continues et disjointes, DRCS 8 × 10, double hauteur et largeur, format 4:3,
-  trame cathodique optionnelle, mode monochrome du Minitel 1B.
-- Nouveau décodeur Vidéotex : attributs de zone calculés par rangée à partir
-  des délimiteurs, séquences CSI complètes, C1 8 bits, mode rouleau,
-  réponses PRO1 ENQROM et position du curseur, écho local piloté par PRO3,
-  traits du jeu G0 propres au terminal (0x60, 0x7B-0x7E).
-- Clavier AZERTY, touches de direction et pavé de fonctions cliquables ;
-  Connexion/Fin raccroche réellement, Maj + Connexion/Fin transmet la touche.
-- Touches de fonction au clavier PC : F1-F9 et équivalents (Entrée, Échap,
-  Début, Fin, Page préc./suiv., Retour arrière).
-- Lettres accentuées transmises en G2, comme un clavier Minitel.
+### Modifié
+
+- Compilation macOS sur l'image `macos-latest` de GitHub Actions
+  (l'image `macos-14` n'est plus proposée).
+- README et journal des modifications réécrits ; capture de l'application
+  dans `docs/capture.png`.
+
+## [1.0.0] — 2026-12-20
+
+Info Télix devient une application de bureau native pour Windows, macOS et
+Linux. Le client en mode terminal des versions 0.3.x est remplacé.
+
+### Ajouté
+
+- Fenêtre graphique Qt (PySide6) : boîtier, écran au format 4:3, voyant de
+  ligne, barre d'état.
+- Clavier à l'écran entièrement cliquable : AZERTY, Maj, flèches, pavé des
+  touches de fonction et touche Connexion/Fin.
+- Rendu au point près : police bitmap 8 × 10 dessinée pour l'application,
+  mosaïques continues et disjointes, DRCS 8 × 10, double hauteur, largeur et
+  taille, clignotement, curseur.
+- Écran monochrome reproduisant les niveaux de gris du Minitel 1B, trame
+  cathodique optionnelle, plein écran.
+- Indicateur F / C de la ligne de service et messages de connexion sur la
+  rangée 0.
+- Connexion/Fin raccroche réellement ; Maj + Connexion/Fin transmet la touche
+  au service.
+- Réponses du terminal : identification PRO1 ENQROM, position du curseur.
+- Écho local piloté par l'aiguillage PRO3 ; saisie affichée hors connexion.
+- Mode minuscules (PRO2) appliqué au clavier à l'écran.
+- Séquences CSI : insertion et suppression de caractères et de rangées,
+  mode insertion, effacements partiels.
+- Traits du jeu G0 propres au Minitel (codes 0x5E, 0x60, 0x7B à 0x7E).
 - Ouverture de pages `.vdt`, enregistrement du flux reçu, capture PNG,
   copie du texte de l'écran.
-- Exécutables Windows, macOS et Linux compilés par GitHub Actions.
+- Choix du service avec historique, connexion automatique au démarrage,
+  préférences conservées.
+- Options `--server`, `--connect`, `--mono` et fichier `.vdt` en argument.
+- Exécutables Windows, macOS et Linux compilés par GitHub Actions, publication
+  automatique sur étiquette `v*`.
+- Entrée de menu des applications sous Linux, raccourci du menu Démarrer sous
+  Windows.
 - 46 tests unitaires.
 
+### Modifié
+
+- Décodeur Vidéotex réécrit : les attributs de zone (fond, lignage, masquage)
+  sont calculés par rangée à partir des délimiteurs, comme sur le terminal ;
+  réécrire un délimiteur met à jour toute la zone qui le suit.
+- Les lettres accentuées tapées au clavier sont transmises en G2.
+- Les flèches émettent les séquences CSI du Minitel 1B.
+- Liaison WebSocket dans un fil dédié, vérification TLS avec les certificats
+  de `certifi`.
+
+### Corrigé
+
+- Le code 0x16 n'est plus interprété comme un accès au jeu G2.
+- Les codes G1 0x40 à 0x5F affichent les mêmes motifs que 0x60 à 0x7F.
+
+### Supprimé
+
+- Client en mode terminal, rendu Unicode par sextants, animations d'accueil
+  et options `--compact`, `--spaced`, `--no-splash`, `--no-center`,
+  `--dump` (remplacée par *Fichier → Enregistrer le flux reçu*).
 
 ## 0.3.10 — Grandes tailles et tracés
 
@@ -38,7 +85,6 @@ Réécriture complète : Info Télix devient une application graphique native
 - Réaffichage automatique lors du redimensionnement du terminal.
 - Scripts d'installation Linux et Windows avec logo ASCII, indicateur de progression et animations (journal conservé en cas d'échec).
 - `infotelix --version`.
-
 
 ## 0.3.8 — Rendu compact
 
@@ -56,7 +102,6 @@ Réécriture complète : Info Télix devient une application graphique native
 - Les octets 0xA0–0xFF (bit de parité) sont ramenés sur 7 bits au lieu d'être ignorés.
 - Nouvelle option `--dump FICHIER` : enregistre les octets bruts reçus pour diagnostiquer un affichage incorrect.
 - 31 tests unitaires.
-
 
 ## 0.3.5 — Refonte du décodeur Videotex
 
@@ -77,3 +122,6 @@ Réécriture complète : Info Télix devient une application graphique native
 - Sélection DRCS G0/G1.
 - Affichage horizontal doublé pour respecter les proportions de la page.
 - Grille 40 × 25 et centrage conservés.
+
+[Non publié]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/baptistebrft/InfoTelixEmulate/releases/tag/v1.0.0

@@ -1,40 +1,69 @@
 # Info Télix
 
-Émulateur de terminal Minitel (Vidéotex) pour **Windows, macOS et Linux**.
+**Émulateur de terminal Minitel (Vidéotex) pour Windows, macOS et Linux.**
 
-Info Télix est une application de bureau native (Qt) : un écran Minitel 40 × 25,
-un clavier AZERTY et le pavé des touches de fonction, tous cliquables. Elle se
-connecte aux services Vidéotex actuels par WebSocket (passerelles MiniPavi et
+Info Télix reproduit un Minitel dans une application de bureau native :
+écran 40 × 25 au format 4:3, clavier AZERTY et pavé des touches de fonction,
+tous utilisables à la souris comme au clavier. L'application se connecte aux
+services Vidéotex en activité par WebSocket (passerelles MiniPavi et
 compatibles).
 
-![Info Télix](packaging/icon.png)
+<p align="center">
+  <img src="docs/capture.png" alt="Fenêtre d'Info Télix" width="560">
+</p>
+
+## Sommaire
+
+- [Téléchargement](#téléchargement)
+- [Premiers pas](#premiers-pas)
+- [Clavier](#clavier)
+- [Menus et options](#menus-et-options)
+- [Ligne de commande](#ligne-de-commande)
+- [Ce qui est émulé](#ce-qui-est-émulé)
+- [Installation depuis les sources](#installation-depuis-les-sources)
+- [Développement](#développement)
+- [Dépannage](#dépannage)
+- [Licence](#licence)
 
 ## Téléchargement
 
-Les exécutables sont produits automatiquement à chaque version (onglet
-**Releases** du dépôt, ou **Actions** pour la dernière compilation) :
+Les exécutables sont compilés automatiquement par GitHub Actions. Ils sont
+publiés dans l'onglet **Releases** à chaque version, et la dernière
+compilation est disponible dans l'onglet **Actions** (rubrique *Artifacts*).
 
-| Système | Fichier | Lancement |
+| Système | Archive | Lancement |
 |---|---|---|
-| Windows 10 / 11 | `InfoTelix-windows-x64.zip` | décompresser, ouvrir `InfoTelix.exe` |
-| macOS (Apple Silicon) | `InfoTelix-macos-arm64.zip` | décompresser, glisser *Info Telix* dans Applications |
-| Linux x86-64 | `InfoTelix-linux-x64.tar.gz` | décompresser, lancer `./install.sh` ou directement `./infotelix` |
+| Windows 10 et 11 (64 bits) | `InfoTelix-windows-x64.zip` | Décompresser, ouvrir `InfoTelix.exe` |
+| macOS (Apple Silicon) | `InfoTelix-macos-arm64.zip` | Décompresser, glisser *Info Telix* dans Applications |
+| Linux x86-64 | `InfoTelix-linux-x64.tar.gz` | Décompresser, lancer `./install.sh` ou directement `./infotelix` |
 
-Les binaires ne sont pas signés. Au premier lancement :
+Aucune dépendance n'est à installer : Python, Qt et les bibliothèques
+nécessaires sont inclus.
+
+Les exécutables ne sont pas signés. Au premier lancement :
 
 - **Windows** : SmartScreen → *Informations complémentaires* → *Exécuter quand même*.
-- **macOS** : clic droit sur l'application → *Ouvrir* → *Ouvrir*.
+- **macOS** : clic droit sur l'application → *Ouvrir*, puis confirmer.
 
-## Utilisation
+Sur un Mac Intel, utiliser l'[installation depuis les sources](#installation-depuis-les-sources).
 
-Au démarrage, l'écran d'accueil s'affiche, voyant **F** (fin) en haut à droite.
-Appuyez sur **Connexion/Fin** (touche à l'écran ou **F9**) pour appeler le
-service ; le voyant passe à **C**. Appuyez de nouveau sur Connexion/Fin pour
-raccrocher.
+## Premiers pas
 
-### Touches
+1. Lancer Info Télix. L'écran d'accueil s'affiche ; la ligne de service porte
+   l'indicateur **F** (fin de communication).
+2. Appuyer sur **Connexion/Fin** : la touche rouge à l'écran, ou **F9**.
+   Le voyant passe à **EN LIGNE** et l'indicateur à **C**.
+3. Naviguer avec le clavier et les touches de fonction, comme sur un Minitel.
+4. Appuyer de nouveau sur **Connexion/Fin** pour raccrocher.
 
-| Touche Minitel | Clavier PC |
+Le service appelé par défaut est `wss://cli.kozo.ovh:8181/`. Pour en changer :
+*Fichier → Changer de service* (`Ctrl+L`).
+
+## Clavier
+
+### Touches de fonction
+
+| Minitel | Clavier PC |
 |---|---|
 | Envoi | Entrée · F1 |
 | Retour | Page préc. · F2 |
@@ -45,69 +74,106 @@ raccrocher.
 | Correction | Retour arrière · Suppr · F7 |
 | Suite | Page suiv. · F8 |
 | Connexion/Fin | F9 |
-| Maj + Connexion/Fin | Maj + F9 (touche transmise au service sans raccrocher) |
+| Maj + Connexion/Fin | Maj + F9 |
 
-Les flèches émettent les séquences de curseur du Minitel 1B. Les lettres
-accentuées sont transmises comme sur un vrai terminal (jeu G2). Sur Mac, les
-touches F1 à F9 s'obtiennent avec la touche **fn** ; les équivalents (Entrée,
-Échap, Début, Fin…) et les touches à l'écran restent disponibles.
+**Connexion/Fin** raccroche, comme sur le terminal. **Maj + Connexion/Fin**
+transmet la touche au service sans couper la communication (retour à
+l'accueil de MiniPavi, par exemple).
 
-### Menus
+### Saisie
 
-- **Fichier** : connexion, choix du service (`Ctrl+L`), ouverture d'une page
-  `.vdt` (`Ctrl+O`), enregistrement du flux reçu, capture d'écran PNG
-  (`Ctrl+S`), copie du texte affiché.
-- **Affichage** : écran couleur ou monochrome (niveaux de gris du Minitel 1B),
-  trame du tube, clavier à l'écran (`Ctrl+K`), plein écran (`F11`).
-- **Options** : connexion automatique au démarrage, réinitialisation.
+- Les lettres accentuées (é, è, à, ç, ê, ô…) et les symboles £, §, °, ½ sont
+  transmis comme par un clavier Minitel, via le jeu G2.
+- Les flèches émettent les séquences de déplacement du curseur du Minitel 1B.
+- Sur le clavier à l'écran, **Maj** s'applique à la touche suivante. Les
+  lettres suivent le mode majuscules / minuscules demandé par le service.
+- Hors connexion, la saisie s'affiche directement à l'écran.
 
-### Service
+Sur Mac, les touches F1 à F9 s'obtiennent avec **fn**. Les équivalents
+(Entrée, Échap, Début, Fin, Page préc./suiv.) et les touches à l'écran
+restent disponibles.
 
-Service par défaut : `wss://cli.kozo.ovh:8181/`. Autres choix depuis
-*Fichier → Changer de service*, l'option `--server`, ou la variable
-d'environnement `INFOTELIX_SERVER`.
+## Menus et options
+
+| Menu | Commandes |
+|---|---|
+| **Fichier** | Connexion / Fin · Changer de service (`Ctrl+L`) · Ouvrir une page `.vdt` (`Ctrl+O`) · Enregistrer le flux reçu (`Ctrl+Maj+S`) · Capture d'écran PNG (`Ctrl+S`) · Copier le texte de l'écran (`Ctrl+Maj+C`) · Quitter (`Ctrl+Q`) |
+| **Affichage** | Écran couleur ou monochrome (niveaux de gris du Minitel 1B) · Trame du tube cathodique · Clavier à l'écran (`Ctrl+K`) · Plein écran (`F11`) |
+| **Options** | Connexion automatique au démarrage · Réinitialiser le terminal |
+| **Aide** | Touches du clavier · À propos |
+
+Les préférences (service, affichage, taille de la fenêtre) sont conservées
+d'une session à l'autre.
+
+## Ligne de commande
+
+```text
+infotelix [--server URL] [--connect] [--mono] [FICHIER.vdt]
+```
+
+| Option | Effet |
+|---|---|
+| `--server URL` | Service à appeler (`ws://` ou `wss://`) |
+| `--connect` | Appeler le service dès le démarrage |
+| `--mono` | Écran monochrome |
+| `FICHIER.vdt` | Afficher une page Vidéotex enregistrée |
+| `--version` | Afficher la version |
+
+La variable d'environnement `INFOTELIX_SERVER` fixe aussi le service.
 
 ```bash
 infotelix --server wss://go.minipavi.fr:8181/ --connect
-infotelix page.vdt          # affiche une page Vidéotex locale
-infotelix --mono            # écran monochrome
 ```
 
-## Émulation
+## Ce qui est émulé
 
-- Écran 40 × 25 avec ligne de service, cellules de 8 × 10 points, police
-  bitmap dessinée pour l'application, format 4:3.
-- Jeux G0 (dont les traits propres au Minitel), G1 semi-graphique continu et
-  disjoint, G2 (accents, £, §, °, ½…).
-- Attributs de caractère (couleur, clignotement, inversion, double hauteur,
-  largeur et taille) et attributs de zone (fond, lignage, masquage) appliqués
-  par délimiteur et propagés le long de la rangée, comme sur le terminal.
-- Commandes C0, séquences ESC, équivalents C1 8 bits, séquences CSI
-  (déplacements, effacements, insertion et suppression de caractères ou de
-  rangées), répétition, modes page et rouleau.
-- Jeux DRCS G0 et G1 téléchargés (8 × 10 points).
-- Protocole : réponse à l'identification (PRO1 ENQROM), à la demande de
-  position du curseur, aiguillage de l'écho local (PRO3), mode minuscules
-  (PRO2).
+**Affichage**
+
+- 25 rangées de 40 colonnes, rangée 0 réservée à la ligne de service.
+- Cellules de 8 × 10 points, police bitmap dessinée pour l'application.
+- Huit couleurs, ou les niveaux de gris du Minitel 1B.
+- Clignotement, inversion vidéo, double hauteur, double largeur, double taille.
+- Curseur clignotant, masquage et démasquage.
+
+**Jeux de caractères**
+
+- G0 alphanumérique, y compris les traits propres au Minitel (codes 0x5E, 0x60, 0x7B à 0x7E).
+- G1 semi-graphique, continu et disjoint.
+- G2 : accents et symboles.
+- DRCS G0 et G1 : caractères 8 × 10 téléchargés par le service.
+
+**Protocole**
+
+- Commandes C0, séquences ESC et équivalents C1 sur 8 bits.
+- Attributs de zone (fond, lignage, masquage) validés par délimiteur et
+  propagés le long de la rangée, comme sur le terminal.
+- Séquences CSI : déplacements, positionnement, effacements, insertion et
+  suppression de caractères et de rangées, mode insertion.
+- Répétition, modes page et rouleau.
+- PRO1 : identification du terminal (ENQROM) et réinitialisation.
+- PRO2 : mode rouleau et mode minuscules.
+- PRO3 : aiguillage clavier → écran (écho local).
+- Réponse à la demande de position du curseur.
 
 ## Installation depuis les sources
 
-Python 3.9 ou plus récent.
+Prérequis : Python 3.9 ou plus récent.
 
-Linux / macOS :
+**Linux et macOS**
 
 ```bash
 ./install.sh
 ```
 
-Windows : double-cliquer sur `install.bat` (crée un raccourci dans le menu
-Démarrer).
+Sous Linux, le script ajoute Info Télix au menu des applications et la
+commande `infotelix` dans `~/.local/bin`.
 
-Sous Linux, Qt 6 a besoin de la bibliothèque système `libxcb-cursor`
-(`sudo apt install libxcb-cursor0` sur Debian / Ubuntu). Les exécutables
-précompilés l'embarquent déjà.
+**Windows**
 
-Lancement sans installation :
+Double-cliquer sur `install.bat`. Un raccourci *Info Telix* est créé dans le
+menu Démarrer.
+
+**Sans installation**
 
 ```bash
 python3 -m venv .venv
@@ -115,19 +181,62 @@ python3 -m venv .venv
 PYTHONPATH=src .venv/bin/python -m infotelix
 ```
 
-## Tests
+## Développement
+
+### Organisation
+
+| Fichier | Rôle |
+|---|---|
+| `src/infotelix/videotex.py` | Mémoire d'écran et décodeur Vidéotex, sans dépendance graphique |
+| `src/infotelix/font.py` | Police bitmap 8 × 10 |
+| `src/infotelix/screen.py` | Rendu de l'écran (Qt) |
+| `src/infotelix/window.py` | Fenêtre, boîtier, clavier cliquable, menus |
+| `src/infotelix/keyboard.py` | Correspondance clavier PC → Minitel |
+| `src/infotelix/connection.py` | Liaison WebSocket |
+| `src/infotelix/pages.py` | Pages Vidéotex produites localement (accueil, messages) |
+| `tests/` | Tests unitaires |
+| `packaging/` | Icône, entrée de bureau Linux, point d'entrée PyInstaller |
+
+### Tests
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-## Compilation des exécutables
+### Compilation et publication
 
-Le workflow `.github/workflows/build.yml` lance les tests puis compile avec
-PyInstaller sur Windows, macOS et Linux. Pousser une étiquette `v*`
-(par exemple `git tag v1.0.0 && git push --tags`) publie une version avec les
-trois archives.
+Le workflow `.github/workflows/build.yml` lance les tests, puis compile les
+exécutables avec PyInstaller sur Windows, macOS et Linux, à chaque push sur
+`main` et à chaque pull request. Pousser une étiquette publie une version
+avec les trois archives :
+
+```bash
+git tag v1.0.0
+git push --tags
+```
+
+## Dépannage
+
+**Linux : « la bibliothèque système libxcb-cursor est absente »**
+Concerne uniquement l'installation depuis les sources ; les exécutables la
+contiennent déjà.
+
+| Distribution | Commande |
+|---|---|
+| Debian, Ubuntu | `sudo apt install libxcb-cursor0` |
+| Fedora | `sudo dnf install xcb-util-cursor` |
+| Arch | `sudo pacman -S xcb-util-cursor` |
+
+**« Connexion impossible » sur la ligne de service**
+Vérifier l'adresse du service (*Fichier → Changer de service*), la connexion
+réseau, et qu'un pare-feu n'empêche pas l'accès au port du service (8181 pour
+les adresses par défaut).
+
+**Une page s'affiche mal**
+Enregistrer le flux (*Fichier → Enregistrer le flux reçu*) et joindre le
+fichier `.vdt` à un ticket : il se rejoue à l'identique avec
+`infotelix fichier.vdt`.
 
 ## Licence
 
-MIT.
+Distribué sous licence MIT. Voir [LICENSE](LICENSE).
