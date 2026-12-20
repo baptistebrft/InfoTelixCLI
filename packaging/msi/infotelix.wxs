@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Paquet Windows Installer (MSI) d'Info Télix, pour WiX 5.
+
+    wix build packaging/msi/infotelix.wxs -arch x64 -ext WixToolset.UI.wixext -culture fr-FR
+        -d Version=1.1.0 -bindpath app=build\onedir\InfoTelix -bindpath licence=build\msi
+        -o InfoTelix-windows-x64.msi
+
+  Installation pour tous les utilisateurs dans Program Files, avec l'assistant
+  standard de Windows (choix du dossier) et un raccourci dans le menu Démarrer.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Info Télix" Manufacturer="Info Télix" Version="$(Version)"
+           UpgradeCode="7E3C2B1A-5D4F-4E8B-9A61-2C7F0B3D9E15"
+           Language="1036" Codepage="1252" Scope="perMachine" Compressed="yes">
+    <SummaryInformation Description="Émulateur de Minitel Info Télix" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente d'Info Télix est déjà installée." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="InfoTelix.exe" SourceFile="!(bindpath.app)\InfoTelix.exe" />
+    <Property Id="ARPPRODUCTICON" Value="InfoTelix.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/baptistebrft/InfoTelixEmulate" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Info Télix" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="RaccourciMenu">
+        <Shortcut Id="RaccourciMenu" Name="Info Télix" Description="Émulateur de Minitel"
+                  Target="[INSTALLFOLDER]InfoTelix.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\InfoTelix" Name="raccourci" Type="integer"
+                       Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Principal" Title="Info Télix" Level="1">
+      <Files Directory="INSTALLFOLDER" Include="!(bindpath.app)\**" />
+      <ComponentRef Id="RaccourciMenu" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="!(bindpath.licence)\licence.rtf" />
+  </Package>
+</Wix>

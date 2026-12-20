@@ -6,6 +6,19 @@ le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Programmes d'installation pour les trois systèmes : `.exe` et `.msi` pour
+  Windows, `.dmg` pour macOS, `.run` pour Linux.
+- Assistant d'installation animé, dans le style du site : Minitel qui
+  s'allume et tape son texte, pages qui glissent, anneau de progression,
+  mosaïque Vidéotex qui se remplit pendant la copie, étapes cochées une à
+  une, coche finale. L'installation prend une quinzaine de secondes pour
+  qu'on la voie se dérouler.
+- Raccourcis (menu Démarrer, Bureau, menu des applications, Dock), commande
+  `infotelix` sous Linux, inscription dans « Applications » de Windows et
+  script de désinstallation. Une installation interrompue est défaite.
+
 ## [1.1.0] — 2026-12-20
 
 Nouvelle interface, inspirée des logiciels Minitel pour PC des années 2000,

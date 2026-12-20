@@ -6,4 +6,5 @@ build/
 dist/
 *.egg-info/
 *.spec
+!packaging/setup.spec
 .pytest_cache/

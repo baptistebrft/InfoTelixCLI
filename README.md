@@ -34,6 +34,23 @@ Les exécutables sont compilés automatiquement par GitHub Actions. Ils sont
 publiés dans l'onglet **Releases** à chaque version, et la dernière
 compilation est disponible dans l'onglet **Actions** (rubrique *Artifacts*).
 
+**Installateurs** (recommandé) : un assistant animé en cinq étapes
+(bienvenue, licence, options, installation, terminé) installe l'application,
+crée les raccourcis et l'inscrit dans le système.
+
+| Système | Fichier | Installation |
+|---|---|---|
+| Windows 10 et 11 (64 bits) | `InfoTelix-Setup-windows-x64.exe` | Assistant animé, pour l'utilisateur courant, sans droits administrateur |
+| Windows 10 et 11 (64 bits) | `InfoTelix-windows-x64.msi` | Paquet Windows Installer standard, pour tous les utilisateurs (déploiement en entreprise) |
+| macOS (Apple Silicon) | `InfoTelix-macos-arm64.dmg` | Ouvrir l'image disque, lancer *Installer Info Télix* |
+| Linux x86-64 | `InfoTelix-Setup-linux-x64.run` | `chmod +x InfoTelix-Setup-linux-x64.run && ./InfoTelix-Setup-linux-x64.run` |
+
+Désinstallation : *Paramètres › Applications* sous Windows, Info Telix.app à
+la corbeille sous macOS, `desinstaller.sh` dans `~/.local/share/infotelix`
+sous Linux.
+
+**Versions portables**, sans installation :
+
 | Système | Archive | Lancement |
 |---|---|---|
 | Windows 10 et 11 (64 bits) | `InfoTelix-windows-x64.zip` | Décompresser, ouvrir `InfoTelix.exe` |
@@ -224,8 +241,14 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 
 Le workflow `.github/workflows/build.yml` lance les tests, puis compile les
 exécutables avec PyInstaller sur Windows, macOS et Linux, à chaque push sur
-`main` et à chaque pull request. Pousser une étiquette publie une version
-avec les trois archives :
+`main` et à chaque pull request. Pour chaque système, il produit aussi le
+programme d'installation : l'application est compilée en dossier, emballée
+par `packaging/make_payload.py` (archive xz et `manifest.json`), puis
+embarquée dans l'assistant (`src/infotelix_setup`, compilé par
+`packaging/setup.spec`). Le paquet MSI est construit avec WiX 5 à partir de
+`packaging/msi/infotelix.wxs`, et l'image disque macOS avec `hdiutil`.
+Pousser une étiquette publie une version avec les installateurs et les
+archives portables :
 
 ```bash
 git tag v1.1.0
