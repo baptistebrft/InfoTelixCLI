@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Info Télix
+Comment=Émulateur de terminal Minitel / Vidéotex
+Exec=infotelix %f
+Icon=infotelix
+Terminal=false
+Categories=Network;Emulator;
+MimeType=application/x-videotex;
