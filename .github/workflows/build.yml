@@ -147,17 +147,6 @@ jobs:
         shell: bash
         run: cp build/setup/InfoTelix-Setup-${{ matrix.name }}.exe .
 
-      - name: Installateur Windows (.msi)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          dotnet tool install --global wix --version 5.0.2
-          wix extension add -g WixToolset.UI.wixext/5.0.2
-          python packaging/msi/licence_rtf.py LICENSE build/msi/licence.rtf
-          wix build packaging/msi/infotelix.wxs -arch x64 -ext WixToolset.UI.wixext -culture fr-FR \
-            -d Version=$VERSION -bindpath app=build/onedir/InfoTelix -bindpath licence=build/msi \
-            -o InfoTelix-${{ matrix.name }}.msi
-
       - name: Installateur macOS (.dmg)
         if: runner.os == 'macOS'
         run: |

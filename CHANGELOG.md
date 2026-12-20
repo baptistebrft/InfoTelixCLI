@@ -12,8 +12,8 @@ Installateurs animés pour les trois systèmes.
 
 ### Ajouté
 
-- Programmes d'installation pour les trois systèmes : `.exe` et `.msi` pour
-  Windows, `.dmg` pour macOS, `.run` pour Linux.
+- Programmes d'installation pour les trois systèmes : `.exe` pour Windows,
+  `.dmg` pour macOS, `.run` pour Linux.
 - Assistant d'installation animé, dans le style du site : Minitel qui
   s'allume et tape son texte, pages qui glissent, anneau de progression,
   mosaïque Vidéotex qui se remplit pendant la copie, étapes cochées une à

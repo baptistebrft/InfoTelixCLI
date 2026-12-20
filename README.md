@@ -41,7 +41,6 @@ crée les raccourcis et l'inscrit dans le système.
 | Système | Fichier | Installation |
 |---|---|---|
 | Windows 10 et 11 (64 bits) | `InfoTelix-Setup-windows-x64.exe` | Assistant animé, pour l'utilisateur courant, sans droits administrateur |
-| Windows 10 et 11 (64 bits) | `InfoTelix-windows-x64.msi` | Paquet Windows Installer standard, pour tous les utilisateurs (déploiement en entreprise) |
 | macOS (Apple Silicon) | `InfoTelix-macos-arm64.dmg` | Ouvrir l'image disque, lancer *Installer Info Télix* |
 | Linux x86-64 | `InfoTelix-Setup-linux-x64.run` | `chmod +x InfoTelix-Setup-linux-x64.run && ./InfoTelix-Setup-linux-x64.run` |
 
@@ -245,8 +244,7 @@ exécutables avec PyInstaller sur Windows, macOS et Linux, à chaque push sur
 programme d'installation : l'application est compilée en dossier, emballée
 par `packaging/make_payload.py` (archive xz et `manifest.json`), puis
 embarquée dans l'assistant (`src/infotelix_setup`, compilé par
-`packaging/setup.spec`). Le paquet MSI est construit avec WiX 5 à partir de
-`packaging/msi/infotelix.wxs`, et l'image disque macOS avec `hdiutil`.
+`packaging/setup.spec`). L'image disque macOS est construite avec `hdiutil`.
 Pousser une étiquette publie une version avec les installateurs et les
 archives portables :
 
