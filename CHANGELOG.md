@@ -6,13 +6,6 @@ le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
-### Modifié
-
-- Compilation macOS sur l'image `macos-latest` de GitHub Actions
-  (l'image `macos-14` n'est plus proposée).
-- README et journal des modifications réécrits ; capture de l'application
-  dans `docs/capture.png`.
-
 ## [1.0.0] — 2026-12-20
 
 Info Télix devient une application de bureau native pour Windows, macOS et
@@ -49,6 +42,8 @@ Linux. Le client en mode terminal des versions 0.3.x est remplacé.
 - Entrée de menu des applications sous Linux, raccourci du menu Démarrer sous
   Windows.
 - 46 tests unitaires.
+- README complet avec capture de l'application, journal au format
+  Keep a Changelog.
 
 ### Modifié
 
