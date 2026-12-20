@@ -1,7 +1,7 @@
 import unittest
 
 from infotelix.font import GLYPHS, glyph
-from infotelix.videotex import (CHAR, DELIM, MOSAIC, FUNCTION_KEYS, ROM_IDENTIFICATION,
+from infotelix.videotex import (DELIM, MOSAIC, FUNCTION_KEYS, ROM_IDENTIFICATION,
                                 Terminal, encode_text, mosaic_bits)
 
 ESC, SO, SI, US, REP = b'\x1b', b'\x0e', b'\x0f', b'\x1f', b'\x12'
@@ -246,6 +246,35 @@ class TestKeyboardEncoding(unittest.TestCase):
         t = Terminal()
         t.feed(at(1, 1) + encode_text('Noël à Évry'))
         self.assertEqual(t.text(1)[:11], 'Noël à Évry')
+
+
+class TestFunctionSpots(unittest.TestCase):
+    def spots(self, data):
+        t = Terminal()
+        t.feed(data)
+        return [(r, a, b, n) for r, a, b, n in t.function_spots()]
+
+    def test_uppercase_word(self):
+        self.assertEqual(self.spots(b'\x0c\x1f\x45\x41Tapez SUITE'),
+                         [(5, 6, 10, 'Suite')])
+
+    def test_lowercase_ignored(self):
+        self.assertEqual(self.spots(b'\x0c\x1f\x45\x41par la suite'), [])
+
+    def test_inverse_video(self):
+        self.assertEqual(self.spots(b'\x0c\x1f\x45\x41\x1b\x5dEnvoi'),
+                         [(5, 0, 4, 'Envoi')])
+
+    def test_not_inside_word(self):
+        self.assertEqual(self.spots(b'\x0c\x1f\x45\x41ENSUITE'), [])
+
+    def test_accent_and_double_width(self):
+        # « RÉPÉTITION » (É via G2) puis ENVOI en double largeur.
+        data = (b'\x0c\x1f\x45\x41R\x19\x42EP\x19\x42ETITION'
+                b'\x1f\x47\x41\x1b\x4eENVOI')
+        spots = self.spots(data)
+        self.assertIn((5, 0, 9, 'Répétition'), spots)
+        self.assertIn((7, 0, 9, 'Envoi'), spots)
 
 
 class TestFont(unittest.TestCase):

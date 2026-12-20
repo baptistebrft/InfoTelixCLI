@@ -2,14 +2,13 @@
 import os
 import time
 
-from PySide6.QtCore import QByteArray, QRectF, QSettings, QSize, Qt, QTimer
-from PySide6.QtGui import (QAction, QActionGroup, QColor, QIcon, QKeySequence,
-                           QLinearGradient, QPainter, QPen, QPixmap)
+from PySide6.QtCore import QByteArray, QSettings, QSize, Qt, QTimer
+from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QFileDialog, QGridLayout, QHBoxLayout,
                                QInputDialog, QLabel, QMainWindow, QMessageBox,
-                               QPushButton, QSizePolicy, QVBoxLayout, QWidget)
+                               QVBoxLayout, QWidget)
 
-from . import __version__
+from . import __version__, skin
 from .connection import Connection
 from .keyboard import FUNCTION_SHORTCUTS, translate
 from .pages import status_message, welcome_page
@@ -22,50 +21,27 @@ PRESET_SERVERS = [
     ('MiniPavi', 'wss://go.minipavi.fr:8181/'),
 ]
 
-CASE = QColor('#d6cfbf')
-CASE_EDGE = QColor('#a89f8c')
-BEZEL = QColor('#262523')
-PANEL = QColor('#c4bba7')
-LABEL = QColor('#6d6657')
+CASE = QColor('#c0c0c0')
+CASE_EDGE = QColor('#808080')
+BEZEL = QColor('#202020')
 
 STYLE = """
-QPushButton {
-    font-size: 11px; font-weight: 600; border-radius: 5px; padding: 0 4px;
-    min-height: 26px;
-}
-QPushButton[role="alpha"] {
-    color: #efe9dc; border: 1px solid #1c1916; border-bottom: 3px solid #161310;
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4b443e, stop:1 #383230);
-}
-QPushButton[role="alpha"]:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #544c45, stop:1 #3f3935); }
-QPushButton[role="alpha"]:pressed, QPushButton[role="alpha"][down="true"] {
-    background: #2f2a26; border-bottom: 1px solid #161310; padding-top: 2px;
-}
-QPushButton[role="alpha"]:checked { background: #6a5d53; border-bottom: 1px solid #161310; }
-QPushButton[role="function"] {
-    color: #2c2925; border: 1px solid #9d9481; border-bottom: 3px solid #8b836f;
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f4f1ea, stop:1 #e1dbce);
-    min-width: 84px;
-}
-QPushButton[role="function"]:hover { background: #f7f5ef; }
-QPushButton[role="function"]:pressed, QPushButton[role="function"][down="true"] {
-    background: #d6d0c2; border-bottom: 1px solid #8b836f; padding-top: 2px;
-}
-QPushButton[role="power"] {
-    color: #f7efe6; border: 1px solid #4f1914; border-bottom: 3px solid #3f120e;
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #93362a, stop:1 #772a21);
-}
-QPushButton[role="power"]:hover { background: #9b3a2d; }
-QPushButton[role="power"]:pressed, QPushButton[role="power"][down="true"] {
-    background: #66231c; border-bottom: 1px solid #3f120e; padding-top: 2px;
-}
-QLabel#brand { color: #7a7262; font-size: 12px; font-weight: 700; letter-spacing: 4px; }
-QLabel#ledText { color: #7a7262; font-size: 10px; font-weight: 600; letter-spacing: 1px; }
-QStatusBar { background: #e7e2d7; color: #3b3832; border-top: 1px solid #c9c1ae; }
-QStatusBar QLabel { color: #4a463e; padding: 0 6px; }
-QMenuBar { background: #e7e2d7; border-bottom: 1px solid #c9c1ae; }
+QMainWindow, QDialog, QMessageBox, QInputDialog { background: #c0c0c0; }
+QMenuBar { background: #c0c0c0; color: #000; border-bottom: 1px solid #808080; }
+QMenuBar::item { padding: 3px 8px; background: transparent; }
+QMenuBar::item:selected, QMenuBar::item:pressed { background: #000080; color: #fff; }
+QMenu { background: #c0c0c0; color: #000; border: 2px solid; padding: 2px;
+        border-color: #dfdfdf #000 #000 #dfdfdf; }
+QMenu::item { padding: 3px 24px 3px 20px; }
+QMenu::item:selected { background: #000080; color: #fff; }
+QMenu::item:disabled { color: #808080; }
+QMenu::separator { height: 2px; margin: 3px 2px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #808080, stop:0.5 #808080, stop:0.51 #fff, stop:1 #fff); }
+QMenu::indicator { width: 12px; height: 12px; left: 4px; }
+QStatusBar { background: #c0c0c0; color: #000; border-top: 1px solid #fff; }
+QStatusBar::item { border: 1px solid; border-color: #808080 #fff #fff #808080; }
+QStatusBar QLabel { color: #000; padding: 0 6px; }
 """
-
 
 def app_icon():
     pm = QPixmap(256, 256)
@@ -92,58 +68,30 @@ def app_icon():
     return QIcon(pm)
 
 
-class Key(QPushButton):
-    """Touche du clavier : ne prend jamais le focus (le clavier PC reste actif)."""
-
-    def __init__(self, label, role, parent=None):
-        super().__init__(label, parent)
-        self.setProperty('role', role)
-        self.setFocusPolicy(Qt.NoFocus)
-        self.setCursor(Qt.PointingHandCursor)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self._release = QTimer(self)
-        self._release.setSingleShot(True)
-        self._release.timeout.connect(lambda: self._show_down(False))
-
-    def flash(self):
-        """Montre la touche enfoncée quand elle est actionnée au clavier PC."""
-        self._show_down(True)
-        self._release.start(140)
-
-    def _show_down(self, down):
-        self.setProperty('down', 'true' if down else 'false')
-        self.style().unpolish(self)
-        self.style().polish(self)
+WALLPAPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'fond.jpg')
 
 
 class Body(QWidget):
-    """Boîtier : dessine la coque, le cadre du tube et le panneau clavier."""
+    """Fond de la fenêtre (fond d'écran flouté) ; reçoit le clavier PC pour le terminal."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.panel_top = None
         self.setFocusPolicy(Qt.StrongFocus)
+        self.setAutoFillBackground(False)
         self.key_handler = None
         self.key_release_handler = None
+        self.wallpaper = skin.Wallpaper()
+        self.panels = []
 
     def paintEvent(self, event):
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        r = self.rect()
-        case = QLinearGradient(0, 0, 0, r.height())
-        case.setColorAt(0.0, QColor('#ddd6c7'))
-        case.setColorAt(1.0, QColor('#c9c1ae'))
-        p.fillRect(r, case)
-        if self.panel_top is not None:
-            panel = QRectF(r).adjusted(14, 0, -14, -12)
-            panel.setTop(self.panel_top)
-            grad = QLinearGradient(panel.topLeft(), panel.bottomLeft())
-            grad.setColorAt(0.0, QColor('#b3aa95'))
-            grad.setColorAt(0.06, QColor('#c2b9a5'))
-            grad.setColorAt(1.0, QColor('#c7bfab'))
-            p.setPen(QPen(QColor('#a69d88'), 1))
-            p.setBrush(grad)
-            p.drawRoundedRect(panel, 10, 10)
+        self.wallpaper.paint(p, self.rect())
+        # Ombre portée des panneaux, décalée de 3 pixels.
+        for w in self.panels:
+            if w.isVisible():
+                g = w.geometry()
+                p.fillRect(g.translated(3, 3), QColor(0, 0, 0, 70))
+                p.fillRect(g.translated(2, 2), QColor(0, 0, 0, 50))
         p.end()
 
     def keyPressEvent(self, event):
@@ -160,27 +108,6 @@ class Body(QWidget):
         return False   # Tab reste au terminal
 
 
-class Led(QWidget):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.on = False
-        self.busy = False
-        self.setFixedSize(12, 12)
-
-    def set_state(self, on, busy=False):
-        self.on, self.busy = on, busy
-        self.update()
-
-    def paintEvent(self, event):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        color = QColor('#d9a227') if self.busy else QColor('#39b54a') if self.on else QColor('#5d574c')
-        p.setPen(QPen(QColor('#3a362f'), 1))
-        p.setBrush(color)
-        p.drawEllipse(1, 1, 10, 10)
-        p.end()
-
-
 ALPHA_ROWS = [
     [('1', '!'), ('2', '"'), ('3', '#'), ('4', '$'), ('5', '%'), ('6', '&'),
      ('7', "'"), ('8', '('), ('9', ')'), ('0', '@'), ('*', '*'), ('#', '#')],
@@ -192,12 +119,15 @@ ALPHA_ROWS = [
      ("'", '"')],
 ]
 
+# Deux rangées de touches de fonction, comme sur le Minitel 1B.
 FUNCTION_LAYOUT = [
-    ('Sommaire', 'Annulation'),
-    ('Retour', 'Répétition'),
-    ('Guide', 'Correction'),
-    ('Suite', 'Envoi'),
+    ('Sommaire', 'Annulation', 'Retour', 'Répétition'),
+    ('Guide', 'Correction', 'Suite', 'Envoi'),
 ]
+FUNCTION_CAPTION = {
+    'Sommaire': 'F6', 'Annulation': 'Échap', 'Retour': 'F2', 'Répétition': 'F3',
+    'Guide': 'F4', 'Correction': 'F7', 'Suite': 'F8', 'Envoi': 'Entrée',
+}
 
 
 class MainWindow(QMainWindow):
@@ -231,13 +161,17 @@ class MainWindow(QMainWindow):
         self.act_color.setChecked(use_color)
         self.act_mono.setChecked(not use_color)
         self.screen.set_color(use_color)
+        self.btn_color.setChecked(use_color)
+        self.btn_color.toggled.connect(self._set_color)
         crt = self.settings.value('scanlines', True, type=bool)
         self.act_scan.setChecked(crt)
         self.screen.set_scanlines(crt)
-        kb = self.settings.value('keyboard', True, type=bool)
+        kb = self.settings.value('show_keyboard', False, type=bool)
         self.act_kb.setChecked(kb)
         self._set_keyboard_visible(kb)
         self.act_auto.setChecked(self.settings.value('autoconnect', False, type=bool))
+        self._apply_wallpaper(self.settings.value('wallpaper', 'paysage'),
+                              self.settings.value('wallpaper_path', ''))
 
         geometry = self.settings.value('geometry')
         if isinstance(geometry, QByteArray) and not geometry.isEmpty():
@@ -262,82 +196,127 @@ class MainWindow(QMainWindow):
         self.body.key_release_handler = self._on_key_release
         self.setCentralWidget(self.body)
 
-        outer = QVBoxLayout(self.body)
-        outer.setContentsMargins(18, 14, 18, 12)
-        outer.setSpacing(0)
+        outer = QHBoxLayout(self.body)
+        outer.setContentsMargins(14, 14, 16, 16)
+        outer.setSpacing(12)
 
+        left = QVBoxLayout()
+        left.setSpacing(12)
+        outer.addLayout(left, 1)
+
+        # Écran dans son cadre en relief.
+        screen_panel = skin.Panel('raised')
+        sp = QVBoxLayout(screen_panel)
+        sp.setContentsMargins(8, 8, 8, 8)
         self.screen = ScreenWidget(self.terminal)
         self.screen.clicked.connect(self.body.setFocus)
-        outer.addWidget(self.screen, 1)
+        self.screen.functionClicked.connect(self.press_function)
+        sp.addWidget(self.screen)
+        left.addWidget(screen_panel, 1)
 
-        strip = QHBoxLayout()
-        strip.setContentsMargins(10, 6, 12, 10)
-        brand = QLabel('INFO TÉLIX')
-        brand.setObjectName('brand')
-        strip.addWidget(brand)
-        strip.addStretch(1)
-        self.led = Led()
-        strip.addWidget(self.led)
-        strip.addSpacing(6)
-        self.led_text = QLabel('HORS LIGNE')
-        self.led_text.setObjectName('ledText')
-        strip.addWidget(self.led_text)
-        outer.addLayout(strip)
-
-        self.keyboard = QWidget()
-        kb = QHBoxLayout(self.keyboard)
-        kb.setContentsMargins(26, 12, 26, 20)
-        kb.setSpacing(20)
-
-        alpha = QGridLayout()
-        alpha.setHorizontalSpacing(5)
-        alpha.setVerticalSpacing(5)
+        # Clavier alphanumérique (masqué par défaut : le clavier du PC suffit).
+        self.keyboard = skin.Panel('raised')
+        alpha = QGridLayout(self.keyboard)
+        alpha.setContentsMargins(8, 8, 8, 8)
+        alpha.setHorizontalSpacing(3)
+        alpha.setVerticalSpacing(3)
         self.alpha_keys = []
         for r, row in enumerate(ALPHA_ROWS):
             offset = (0, 1, 1, 2)[r]
             for c, spec in enumerate(row):
-                key = Key(spec[0], 'alpha')
+                key = skin.Key(spec[0], 'alpha')
                 key.clicked.connect(lambda _=False, s=spec: self._alpha_clicked(s))
                 alpha.addWidget(key, r, c * 2 + offset, 1, 2)
                 self.alpha_keys.append((key, spec))
         bottom = 4
-        self.shift_key = Key('Maj', 'alpha')
+        self.shift_key = skin.Key('Maj', 'alpha')
         self.shift_key.setCheckable(True)
         self.shift_key.setToolTip('Majuscule (verrouillée pour la touche suivante)')
         self.shift_key.toggled.connect(self._shift_toggled)
         alpha.addWidget(self.shift_key, bottom, 0, 1, 4)
-        space = Key('', 'alpha')
+        space = skin.Key('', 'alpha')
         space.setToolTip('Espace')
         space.clicked.connect(lambda: self._send_typed(b' '))
-        alpha.addWidget(space, bottom, 4, 1, 12)
+        alpha.addWidget(space, bottom, 4, 1, 14)
         arrows = [('←', b'\x1b[D'), ('↑', b'\x1b[A'), ('↓', b'\x1b[B'), ('→', b'\x1b[C')]
         self.arrow_keys = {}
         for i, (label, seq) in enumerate(arrows):
-            key = Key(label, 'alpha')
+            key = skin.Key(label, 'alpha')
             key.clicked.connect(lambda _=False, s=seq: self._send_typed(s))
-            alpha.addWidget(key, bottom, 16 + i * 2, 1, 2)
+            alpha.addWidget(key, bottom, 18 + i * 2, 1, 2)
             self.arrow_keys[seq] = key
-        kb.addLayout(alpha, 3)
+        for c in range(26):
+            alpha.setColumnStretch(c, 1)
+        left.addWidget(self.keyboard, 0)
 
-        fpad = QGridLayout()
-        fpad.setHorizontalSpacing(6)
-        fpad.setVerticalSpacing(5)
+        # Touches de fonction : Cx/Fin à gauche, deux rangées de quatre.
+        deck = skin.Panel('raised')
+        dl = QHBoxLayout(deck)
+        dl.setContentsMargins(6, 6, 6, 6)
+        dl.setSpacing(6)
         self.function_buttons = {}
-        power = Key('Connexion / Fin', 'power')
-        power.setToolTip('Connexion / Fin (F9)\nMaj + Connexion/Fin : envoie la touche au service sans raccrocher')
+        power = skin.Key('Cx / Fin', 'power', 'F9')
+        power.setFixedWidth(86)
+        power.setToolTip('Connexion / Fin (F9)\nMaj + Cx/Fin : envoie la touche au service sans raccrocher')
         power.clicked.connect(lambda: self.press_function('Connexion/Fin', from_click=True))
-        fpad.addWidget(power, 0, 0, 1, 2)
+        dl.addWidget(power)
         self.function_buttons['Connexion/Fin'] = power
-        for r, pair in enumerate(FUNCTION_LAYOUT, start=1):
-            for c, name in enumerate(pair):
-                key = Key(name, 'function')
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(4)
+        grid.setVerticalSpacing(4)
+        for r, row in enumerate(FUNCTION_LAYOUT):
+            for c, name in enumerate(row):
+                key = skin.Key(name, 'envoi' if name == 'Envoi' else 'fn', FUNCTION_CAPTION[name])
                 shortcut = ' · '.join(s for s in FUNCTION_SHORTCUTS[name] if s)
                 key.setToolTip(f'{name} ({shortcut})')
                 key.clicked.connect(lambda _=False, n=name: self.press_function(n, from_click=True))
-                fpad.addWidget(key, r, c)
+                grid.addWidget(key, r, c)
                 self.function_buttons[name] = key
-        kb.addLayout(fpad, 1)
-        outer.addWidget(self.keyboard, 0)
+        dl.addLayout(grid, 1)
+        left.addWidget(deck, 0)
+
+        # Panneau latéral : services et compteur.
+        rail = skin.Panel('raised')
+        rail.setFixedWidth(128)
+        rl = QVBoxLayout(rail)
+        rl.setContentsMargins(8, 8, 8, 8)
+        rl.setSpacing(6)
+        rl.addWidget(skin.Plaque())
+        rl.addSpacing(4)
+        self.btn_call = skin.ServiceButton('Appeler', 'F9')
+        self.btn_call.clicked.connect(lambda: self.press_function('Connexion/Fin', from_click=True))
+        btn_services = skin.ServiceButton('Services', 'Ctrl+L')
+        btn_services.clicked.connect(self.choose_server)
+        btn_copy = skin.ServiceButton('Copier', '')
+        btn_copy.setToolTip("Copier le texte de l'écran (Ctrl+Maj+C)")
+        btn_copy.clicked.connect(self.copy_text)
+        btn_shot = skin.ServiceButton('Capture', 'Ctrl+S')
+        btn_shot.setToolTip("Enregistrer une image de l'écran")
+        btn_shot.clicked.connect(self.save_screenshot)
+        btn_open = skin.ServiceButton('Ouvrir', 'Ctrl+O')
+        btn_open.setToolTip('Afficher une page Vidéotex enregistrée (.vdt)')
+        btn_open.clicked.connect(lambda: self.open_vdt())
+        self.btn_color = skin.ServiceButton('Couleur', '')
+        self.btn_color.setCheckable(True)
+        self.btn_color.setToolTip('Écran couleur ou monochrome (Minitel 1B)')
+        self.btn_kb = skin.ServiceButton('Clavier', 'Ctrl+K')
+        self.btn_kb.setCheckable(True)
+        self.btn_kb.setToolTip("Afficher le clavier du Minitel à l'écran")
+        for b in (self.btn_call, btn_services, btn_open, btn_copy, btn_shot, self.btn_color, self.btn_kb):
+            rl.addWidget(b)
+        rl.addStretch(1)
+        self.duration = skin.SegmentDisplay('Durée')
+        rl.addWidget(self.duration)
+        rl.addSpacing(2)
+        rl.addWidget(skin.Separator())
+        self.indicator = skin.Indicator()
+        rl.addWidget(self.indicator)
+        outer.addWidget(rail, 0)
+        self.body.panels = [screen_panel, self.keyboard, deck, rail]
+
+        self.clock = QTimer(self)
+        self.clock.timeout.connect(self._tick)
+        self.clock.start(1000)
 
         self.status_state = QLabel()
         self.status_server = QLabel()
@@ -396,7 +375,18 @@ class MainWindow(QMainWindow):
         self.act_kb = QAction('Clavier à l\'écran', self, checkable=True)
         self.act_kb.setShortcut(QKeySequence('Ctrl+K'))
         self.act_kb.toggled.connect(self._set_keyboard_visible)
+        self.btn_kb.toggled.connect(self.act_kb.setChecked)
         m.addAction(self.act_kb)
+        wm = m.addMenu("Fond d'écran")
+        wgroup = QActionGroup(self)
+        self.act_wall = {}
+        for key, label in (('paysage', 'Paysage (flouté)'), ('image', 'Image personnelle…'),
+                           ('uni', 'Uni')):
+            act = QAction(label, self, checkable=True)
+            act.triggered.connect(lambda _=False, k=key: self._choose_wallpaper(k))
+            wgroup.addAction(act)
+            wm.addAction(act)
+            self.act_wall[key] = act
         m.addSeparator()
         a = QAction('Plein écran', self)
         a.setShortcut(QKeySequence('F11'))
@@ -422,16 +412,46 @@ class MainWindow(QMainWindow):
     # --------------------------------------------------------- affichage
     def _set_color(self, color):
         self.screen.set_color(color)
+        self.btn_color.setChecked(color)
+        (self.act_color if color else self.act_mono).setChecked(True)
         self.settings.setValue('color', color)
+
+    def _apply_wallpaper(self, kind, path=''):
+        if kind == 'image' and not self.body.wallpaper.load(path, blur=True):
+            kind = 'paysage'
+        if kind == 'paysage':
+            self.body.wallpaper.load(WALLPAPER)
+        elif kind == 'uni':
+            self.body.wallpaper.load('')
+        self.act_wall[kind].setChecked(True)
+        self.body.update()
+        return kind
+
+    def _choose_wallpaper(self, kind):
+        path = ''
+        if kind == 'image':
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Fond d'écran", '', 'Images (*.jpg *.jpeg *.png *.bmp *.webp)')
+            if not path:
+                self.act_wall[self.settings.value('wallpaper', 'paysage')].setChecked(True)
+                return
+        kind = self._apply_wallpaper(kind, path)
+        self.settings.setValue('wallpaper', kind)
+        self.settings.setValue('wallpaper_path', path)
 
     def _set_scanlines(self, enabled):
         self.screen.set_scanlines(enabled)
         self.settings.setValue('scanlines', enabled)
 
     def _set_keyboard_visible(self, visible):
+        was = not self.keyboard.isHidden()
+        grow = self.keyboard.sizeHint().height() + 12
         self.keyboard.setVisible(visible)
-        self.settings.setValue('keyboard', visible)
-        QTimer.singleShot(0, self._update_frames)
+        self.btn_kb.setChecked(visible)
+        self.act_kb.setChecked(visible)
+        self.settings.setValue('show_keyboard', visible)
+        if self.isVisible() and not self.isMaximized() and not self.isFullScreen() and was != visible:
+            self.resize(self.width(), self.height() + (grow if visible else -grow))
 
     def toggle_fullscreen(self):
         if self.isFullScreen():
@@ -439,37 +459,45 @@ class MainWindow(QMainWindow):
         else:
             self.showFullScreen()
 
-    def _update_frames(self):
-        self.body.panel_top = self.keyboard.geometry().top() if self.keyboard.isVisible() else None
-        self.body.update()
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        QTimer.singleShot(0, self._update_frames)
-
-    def showEvent(self, event):
-        super().showEvent(event)
-        QTimer.singleShot(0, self._update_frames)
-
     def _default_size(self, keyboard):
         avail = QApplication.primaryScreen().availableGeometry()
-        height = min(avail.height() - 60, 900 if keyboard else 700)
-        chrome = 290 if keyboard else 110     # menus, bandeau, clavier, barre d'état
-        width = int(max(760 if keyboard else 520, (height - chrome) * 4 / 3 + 70))
-        self.resize(min(width, avail.width() - 40), height)
+        chrome_h = 26 + 22 + 14 + 16 + 12 + 72 + 16 + (182 if keyboard else 0)
+        chrome_w = 14 + 16 + 12 + 128 + 16
+        screen_h = min(avail.height() - 70 - chrome_h, 600)
+        screen_w = int(screen_h * 4 / 3)
+        if screen_w + chrome_w > avail.width() - 40:
+            screen_w = avail.width() - 40 - chrome_w
+            screen_h = int(screen_w * 3 / 4)
+        self.resize(screen_w + chrome_w, screen_h + chrome_h)
+
+    def _tick(self):
+        if self.state == 'online' and self.connected_at is not None:
+            s = int(time.monotonic() - self.connected_at)
+            self.duration.set_value(f'{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}')
+
+    def _service_name(self):
+        for name, url in PRESET_SERVERS:
+            if url == self.server:
+                return name.upper()
+        host = self.server.split('://', 1)[-1].split('/', 1)[0].split(':', 1)[0]
+        return host.upper()[:16]
 
     def _update_status(self):
         texts = {
-            'offline': 'Hors ligne — appuyez sur Connexion/Fin (F9)',
+            'offline': 'Hors ligne — appuyez sur Cx/Fin (F9)',
             'connecting': 'Appel du service…',
-            'online': 'En ligne',
+            'online': 'En ligne — les touches écrites sur la page (ENVOI, SUITE…) se cliquent',
         }
         self.status_state.setText(texts[self.state])
         self.status_server.setText(self.server)
         self.status_echo.setText('Écho local' if self.terminal.local_echo else '')
-        self.led.set_state(self.state == 'online', self.state == 'connecting')
-        self.led_text.setText({'offline': 'HORS LIGNE', 'connecting': 'APPEL…',
-                               'online': 'EN LIGNE'}[self.state])
+        self.indicator.set_state(self.state)
+        self.btn_call.setText('Raccrocher' if self.state != 'offline' else 'Appeler')
+        if self.state != 'online':
+            self.duration.set_value('00:00:00' if self.state == 'connecting' else '--:--:--',
+                                    self._service_name())
+        else:
+            self.duration.set_value('00:00:00', self._service_name())
         self.act_connect.setText('Fin de communication\tF9' if self.state != 'offline'
                                  else 'Connexion\tF9')
         self.screen.set_connected(self.state == 'online')
@@ -718,4 +746,4 @@ Connexion aux services par WebSocket (passerelles MiniPavi et compatibles).</p>
         super().closeEvent(event)
 
     def sizeHint(self):
-        return QSize(860, 960)
+        return QSize(820, 700)

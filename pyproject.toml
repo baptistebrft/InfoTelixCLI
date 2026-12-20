@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "infotelix"
-version = "1.0.0"
+version = "1.1.0"
 description = "Émulateur de terminal Minitel / Vidéotex pour Windows, macOS et Linux"
 readme = "README.md"
 license = { text = "MIT" }
@@ -23,3 +23,6 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+infotelix = ["data/*.jpg"]

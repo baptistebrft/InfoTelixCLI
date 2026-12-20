@@ -62,7 +62,7 @@ jobs:
         run: >
           pyinstaller --noconfirm --clean --windowed --onefile --name InfoTelix
           --icon packaging/icon.png --paths src
-          --collect-data certifi
+          --collect-data certifi --add-data "src/infotelix/data:infotelix/data"
           packaging/launcher.py
 
       - name: Compilation macOS
@@ -71,14 +71,14 @@ jobs:
           pyinstaller --noconfirm --clean --windowed --name "Info Telix"
           --icon packaging/icon.png --paths src
           --osx-bundle-identifier fr.infotelix.app
-          --collect-data certifi
+          --collect-data certifi --add-data "src/infotelix/data:infotelix/data"
           packaging/launcher.py
 
       - name: Compilation Linux
         if: runner.os == 'Linux'
         run: >
           pyinstaller --noconfirm --clean --onefile --name infotelix
-          --paths src --collect-data certifi
+          --paths src --collect-data certifi --add-data "src/infotelix/data:infotelix/data"
           packaging/launcher.py
 
       - name: Archive Windows

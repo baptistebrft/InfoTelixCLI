@@ -7,11 +7,11 @@ surface disponible au format 4:3 du tube.
 import math
 
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import (QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen,
-                           QRadialGradient)
+from PySide6.QtGui import QColor, QImage, QPainter, QPen, QRadialGradient
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from .font import BLANK, CELL_H, CELL_W, glyph
+from .skin import FACE, bevel
 from .videotex import COLS, DELIM, MOSAIC, PALETTE_COLOR, PALETTE_GRAY, ROWS, mosaic_bits
 
 BASE_W, BASE_H = COLS * CELL_W, ROWS * CELL_H
@@ -130,6 +130,7 @@ class ScreenWidget(QWidget):
     """Tube cathodique : affiche le terminal au format 4:3."""
 
     clicked = Signal()
+    functionClicked = Signal(str)
 
     def __init__(self, terminal, parent=None):
         super().__init__(parent)
@@ -142,6 +143,9 @@ class ScreenWidget(QWidget):
         self.setFocusPolicy(Qt.NoFocus)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.setMinimumSize(360, 270)
+        self.setMouseTracking(True)
+        self._spots = None          # touches nommées sur la page (calcul paresseux)
+        self._hover = None
 
         self._refresh = QTimer(self)
         self._refresh.setSingleShot(True)
@@ -183,23 +187,26 @@ class ScreenWidget(QWidget):
             self._redraw()
 
     def _redraw(self):
+        if self.terminal.dirty:
+            self._spots = None
+            self._hover = None
         self.renderer.render(self.terminal, self._blink_on, self.connected)
         self.terminal.dirty = False
         self._frame = None
         self.update()
 
     def _geometry(self):
-        """Rectangles du cadre, du tube et de l'image (format 4:3)."""
+        """Rectangles du cadre (creux), du tube noir et de l'image (4:3)."""
         r = QRectF(self.rect())
-        bezel = max(12.0, min(r.width(), r.height()) * 0.035)
-        avail = r.adjusted(bezel, bezel, -bezel, -bezel)
+        avail = r.adjusted(2, 2, -2, -2)
         tw = min(avail.width(), avail.height() * 4 / 3)
         th = tw * 3 / 4
-        tube = QRectF(avail.center().x() - tw / 2, avail.center().y() - th / 2, tw, th)
-        frame = tube.adjusted(-bezel, -bezel, bezel, bezel)
-        margin = tw * 0.03
-        image = tube.adjusted(margin, margin * 0.9, -margin, -margin * 0.9)
-        return frame, tube, image, bezel
+        tube = QRectF(round(avail.center().x() - tw / 2), round(avail.center().y() - th / 2),
+                      round(tw), round(th))
+        frame = tube.adjusted(-2, -2, 2, 2)
+        margin = max(6.0, tw * 0.025)
+        image = tube.adjusted(margin, margin * 0.8, -margin, -margin * 0.8)
+        return frame, tube, image, 2
 
     def tube_rect(self):
         return self._geometry()[0]
@@ -220,49 +227,75 @@ class ScreenWidget(QWidget):
         return self._frame
 
     def paintEvent(self, event):
-        frame, tube, image, bezel = self._geometry()
+        frame, tube, image, _ = self._geometry()
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing, True)
-
-        # Cadre en plastique sombre, légèrement bombé.
-        grad = QLinearGradient(frame.topLeft(), frame.bottomLeft())
-        grad.setColorAt(0.0, QColor('#3a3833'))
-        grad.setColorAt(1.0, QColor('#23221f'))
-        p.setPen(QPen(QColor('#161512'), 1.5))
-        p.setBrush(grad)
-        p.drawRoundedRect(frame, bezel * 1.1, bezel * 1.1)
-
-        # Tube : verre noir aux coins arrondis.
-        radius = tube.width() * 0.035
-        path = QPainterPath()
-        path.addRoundedRect(tube, radius, radius)
-        p.setPen(Qt.NoPen)
-        p.fillPath(path, QColor(6, 7, 6))
-        p.save()
-        p.setClipPath(path)
+        p.fillRect(self.rect(), FACE)
+        bevel(p, frame.toRect(), raised=False)
+        p.fillRect(tube, QColor(4, 5, 4))
         dpr = self.devicePixelRatioF()
         scaled = self._scaled_frame(image.height() * dpr)
         p.setRenderHint(QPainter.SmoothPixmapTransform, True)
         p.drawImage(image, scaled)
-        # Vignettage et reflet très discrets.
-        vignette = QRadialGradient(tube.center(), tube.width() * 0.75)
-        vignette.setColorAt(0.65, QColor(0, 0, 0, 0))
-        vignette.setColorAt(1.0, QColor(0, 0, 0, 120))
+        # Léger assombrissement des bords, comme le verre bombé d'un tube.
+        vignette = QRadialGradient(tube.center(), tube.width() * 0.78)
+        vignette.setColorAt(0.7, QColor(0, 0, 0, 0))
+        vignette.setColorAt(1.0, QColor(0, 0, 0, 90))
         p.fillRect(tube, vignette)
-        glare = QLinearGradient(tube.topLeft(), tube.bottomLeft())
-        glare.setColorAt(0.0, QColor(255, 255, 255, 14))
-        glare.setColorAt(0.35, QColor(255, 255, 255, 0))
-        p.fillRect(tube, glare)
-        p.restore()
-        p.setPen(QPen(QColor(0, 0, 0, 160), 2))
-        p.setBrush(Qt.NoBrush)
-        p.drawPath(path)
+        if self._hover:
+            # Touche survolée : couleurs inversées et cadre pointillé.
+            box = self._spot_rect(self._hover, image).adjusted(-3, -2, 2, 1)
+            p.setCompositionMode(QPainter.CompositionMode_Difference)
+            p.fillRect(box, QColor(255, 255, 255))
+            p.setCompositionMode(QPainter.CompositionMode_SourceOver)
+            p.setPen(QPen(QColor('#ffd800'), 1, Qt.DotLine))
+            p.setBrush(Qt.NoBrush)
+            p.drawRect(box.adjusted(-2, -2, 1, 1))
         p.end()
 
     def resizeEvent(self, event):
         self._frame = None
         super().resizeEvent(event)
 
+    # Touches de fonction cliquables dans la page ------------------------------
+    def _spot_rect(self, spot, image):
+        row, c0, c1, _ = spot
+        cw, ch = image.width() / COLS, image.height() / ROWS
+        return QRectF(image.left() + c0 * cw, image.top() + row * ch,
+                      (c1 - c0 + 1) * cw, ch).toRect()
+
+    def spot_at(self, pos):
+        image = self._geometry()[2]
+        if not image.contains(pos):
+            return None
+        col = int((pos.x() - image.left()) * COLS / image.width())
+        row = int((pos.y() - image.top()) * ROWS / image.height())
+        if self._spots is None:
+            self._spots = self.terminal.function_spots()
+        for spot in self._spots:
+            if spot[0] == row and spot[1] <= col <= spot[2]:
+                return spot
+        return None
+
+    def mouseMoveEvent(self, event):
+        spot = self.spot_at(event.position())
+        if spot != self._hover:
+            self._hover = spot
+            self.setCursor(Qt.PointingHandCursor if spot else Qt.ArrowCursor)
+            self.setToolTip(f'Touche {spot[3]}' if spot else '')
+            self.update()
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event):
+        if self._hover:
+            self._hover = None
+            self.unsetCursor()
+            self.update()
+        super().leaveEvent(event)
+
     def mousePressEvent(self, event):
         self.clicked.emit()
+        if event.button() == Qt.LeftButton:
+            spot = self.spot_at(event.position())
+            if spot:
+                self.functionClicked.emit(spot[3])
         super().mousePressEvent(event)

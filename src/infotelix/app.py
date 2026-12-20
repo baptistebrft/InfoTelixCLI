@@ -20,6 +20,7 @@ def main():
     _quiet_linux_environment()
 
     from PySide6.QtWidgets import QApplication
+    from . import skin
     from .window import MainWindow, app_icon
 
     app = QApplication(sys.argv[:1])
@@ -27,6 +28,7 @@ def main():
     app.setOrganizationName('InfoTelix')
     app.setApplicationVersion(__version__)
     app.setStyle('Fusion')
+    skin.apply_palette(app)
     app.setWindowIcon(app_icon())
     window = MainWindow(server=server, autoconnect=True if args.connect else None,
                         color=False if args.mono else None, vdt=args.vdt)
