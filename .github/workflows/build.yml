@@ -1,0 +1,119 @@
+name: Compilation
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+        env:
+          PYTHONPATH: src
+
+  build:
+    needs: tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+          - os: macos-latest
+            name: macos-arm64
+          - os: ubuntu-22.04
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Dépendances système (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libegl1
+
+      - name: Dépendances Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow
+
+      - name: Icône
+        run: python packaging/make_icon.py
+
+      - name: Compilation Windows
+        if: runner.os == 'Windows'
+        run: >
+          pyinstaller --noconfirm --clean --windowed --onefile --name InfoTelix
+          --icon packaging/icon.png --paths src
+          --collect-data certifi
+          packaging/launcher.py
+
+      - name: Compilation macOS
+        if: runner.os == 'macOS'
+        run: >
+          pyinstaller --noconfirm --clean --windowed --name "Info Telix"
+          --icon packaging/icon.png --paths src
+          --osx-bundle-identifier fr.infotelix.app
+          --collect-data certifi
+          packaging/launcher.py
+
+      - name: Compilation Linux
+        if: runner.os == 'Linux'
+        run: >
+          pyinstaller --noconfirm --clean --onefile --name infotelix
+          --paths src --collect-data certifi
+          packaging/launcher.py
+
+      - name: Archive Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/InfoTelix.exe -DestinationPath InfoTelix-${{ matrix.name }}.zip
+
+      - name: Archive macOS
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent "dist/Info Telix.app" InfoTelix-${{ matrix.name }}.zip
+
+      - name: Archive Linux
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p pkg/infotelix
+          cp dist/infotelix packaging/icon.png packaging/infotelix.desktop pkg/infotelix/
+          cp packaging/install-linux-binary.sh pkg/infotelix/install.sh
+          chmod +x pkg/infotelix/infotelix pkg/infotelix/install.sh
+          tar -C pkg -czf InfoTelix-${{ matrix.name }}.tar.gz infotelix
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InfoTelix-${{ matrix.name }}
+          path: InfoTelix-${{ matrix.name }}.*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

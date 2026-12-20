@@ -1,0 +1,219 @@
+"""Rendu de la mémoire d'écran dans un widget Qt.
+
+Le terminal est d'abord dessiné en 320 x 250 points (40 x 25 cellules de
+8 x 10), puis agrandi d'un facteur entier sans lissage et enfin ajusté à la
+surface disponible au format 4:3 du tube.
+"""
+from PySide6.QtCore import QRect, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtWidgets import QSizePolicy, QWidget
+
+from .font import BLANK, CELL_H, CELL_W, glyph
+from .videotex import CHAR, COLS, DELIM, MOSAIC, PALETTE_COLOR, PALETTE_GRAY, ROWS, mosaic_bits
+
+BASE_W, BASE_H = COLS * CELL_W, ROWS * CELL_H
+
+
+def _mosaic_bitmap(code, separated):
+    """Bitmap 8 x 10 d'un caractère semi-graphique."""
+    bits = mosaic_bits(code)
+    rows = [0] * CELL_H
+    bands = ((0, 3), (3, 7), (7, 10))
+    for band, (y0, y1) in enumerate(bands):
+        left = bits & (1 << (band * 2))
+        right = bits & (1 << (band * 2 + 1))
+        for y in range(y0, y1):
+            if separated and y == y1 - 1:
+                continue
+            v = 0
+            if left:
+                v |= 0b11100000 if separated else 0b11110000
+            if right:
+                v |= 0b00001110 if separated else 0b00001111
+            rows[y] = v
+    return tuple(rows)
+
+
+def _scale(bitmap, w, h, px, py):
+    """Partie (px, py) d'un glyphe agrandi w x h."""
+    if w == 1 and h == 1:
+        return bitmap
+    out = []
+    for r in range(CELL_H):
+        src = bitmap[(py * CELL_H + r) // h]
+        v = 0
+        for c in range(CELL_W):
+            sc = (px * CELL_W + c) // w
+            if src & (0x80 >> sc):
+                v |= 0x80 >> c
+        out.append(v)
+    return tuple(out)
+
+
+class ScreenRenderer:
+    """Transforme un Terminal en QImage 320 x 250 avec cache de glyphes."""
+
+    def __init__(self):
+        self.color = True
+        self._cache = {}
+        self.image = QImage(BASE_W, BASE_H, QImage.Format_RGB32)
+        self.image.fill(0)
+
+    def set_color(self, color):
+        self.color = color
+        self._cache.clear()
+
+    def palette(self):
+        return PALETTE_COLOR if self.color else PALETTE_GRAY
+
+    def _tile(self, bitmap, front, back):
+        key = (bitmap, front, back)
+        img = self._cache.get(key)
+        if img is None:
+            pal = self.palette()
+            fg = QColor(*pal[front]).rgb()
+            bg = QColor(*pal[back]).rgb()
+            img = QImage(CELL_W, CELL_H, QImage.Format_RGB32)
+            for y, row in enumerate(bitmap):
+                for x in range(CELL_W):
+                    img.setPixel(x, y, fg if row & (0x80 >> x) else bg)
+            if len(self._cache) > 6000:
+                self._cache.clear()
+            self._cache[key] = img
+        return img
+
+    def cell_bitmap(self, term, cell, underline):
+        if cell.kind == MOSAIC:
+            if cell.drcs:
+                return term.drcs_glyphs['G1'].get(cell.code, BLANK)
+            return _mosaic_bitmap(cell.code, cell.separated)
+        if cell.drcs:
+            bm = term.drcs_glyphs['G0'].get(cell.code, BLANK)
+        else:
+            bm = glyph(cell.char)
+        if underline:
+            bm = bm[:-1] + (0xFF,)
+        return _scale(bm, cell.w, cell.h, cell.px, cell.py)
+
+    def render(self, term, blink_on, connected, cursor_on=None):
+        """blink_on : phase éteinte du clignotement ; cursor_on : curseur affiché."""
+        if cursor_on is None:
+            cursor_on = blink_on
+        p = QPainter(self.image)
+        for row in range(ROWS):
+            y = row * CELL_H
+            for col, (cell, front, back, masked, underline) in enumerate(term.row_view(row)):
+                x = col * CELL_W
+                hidden = masked
+                if not hidden and cell.kind != DELIM and cell.blink:
+                    hidden = blink_on == (cell.kind == MOSAIC or not cell.invert)
+                if hidden:
+                    bm = BLANK
+                else:
+                    bm = self.cell_bitmap(term, cell, underline and cell.kind != MOSAIC)
+                p.drawImage(x, y, self._tile(bm, front, back))
+        # Indicateur de connexion de la ligne de service (F ou C inversé).
+        status = self._tile(glyph('C' if connected else 'F'), 0, 7)
+        p.drawImage((COLS - 2) * CELL_W, 0, status)
+        # Curseur : pavé clignotant aux couleurs inversées.
+        if term.cursor_visible and cursor_on and 0 <= term.y < ROWS and 0 <= term.x < COLS:
+            p.setCompositionMode(QPainter.RasterOp_SourceXorDestination)
+            p.fillRect(term.x * CELL_W, term.y * CELL_H, CELL_W, CELL_H, QColor(255, 255, 255))
+        p.end()
+        return self.image
+
+
+class ScreenWidget(QWidget):
+    """Tube cathodique : affiche le terminal au format 4:3."""
+
+    clicked = Signal()
+
+    def __init__(self, terminal, parent=None):
+        super().__init__(parent)
+        self.terminal = terminal
+        self.renderer = ScreenRenderer()
+        self.connected = False
+        self.scanlines = True
+        self._blink_on = False
+        self._frame = None
+        self.setFocusPolicy(Qt.NoFocus)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.setMinimumSize(BASE_W, BASE_H)
+        self.setAttribute(Qt.WA_OpaquePaintEvent)
+
+        self._refresh = QTimer(self)
+        self._refresh.setSingleShot(True)
+        self._refresh.timeout.connect(self._redraw)
+        self._blink = QTimer(self)
+        self._blink.timeout.connect(self._toggle_blink)
+        self._blink.start(500)
+        self._redraw()
+
+    # API -----------------------------------------------------------------
+    def schedule(self):
+        """Demande un réaffichage (regroupé à ~60 images/s)."""
+        if not self._refresh.isActive():
+            self._refresh.start(16)
+
+    def set_color(self, color):
+        self.renderer.set_color(color)
+        self._redraw()
+
+    def set_connected(self, connected):
+        self.connected = connected
+        self._redraw()
+
+    def set_scanlines(self, enabled):
+        self.scanlines = enabled
+        self._frame = None
+        self.update()
+
+    def snapshot(self, scale=3):
+        img = self.renderer.render(self.terminal, False, self.connected, cursor_on=True).copy()
+        self._redraw()
+        return img.scaled(BASE_W * scale, int(BASE_H * scale * 1.04),
+                          Qt.IgnoreAspectRatio, Qt.FastTransformation)
+
+    # Interne ---------------------------------------------------------------
+    def _toggle_blink(self):
+        self._blink_on = not self._blink_on
+        if self.terminal.cursor_visible or self.terminal.has_blink():
+            self._redraw()
+
+    def _redraw(self):
+        self.renderer.render(self.terminal, self._blink_on, self.connected)
+        self.terminal.dirty = False
+        self._frame = None
+        self.update()
+
+    def _target_rect(self):
+        w, h = self.width(), self.height()
+        tw = min(w, h * 4 / 3)
+        th = tw * 3 / 4
+        return QRectF((w - tw) / 2, (h - th) / 2, tw, th)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor(8, 9, 8))
+        target = self._target_rect()
+        k = max(1, int(target.height() // BASE_H))
+        if self._frame is None or self._frame.height() != BASE_H * k:
+            self._frame = self.renderer.image.scaled(BASE_W * k, BASE_H * k,
+                                                     Qt.IgnoreAspectRatio, Qt.FastTransformation)
+            if self.scanlines and k >= 3:
+                sp = QPainter(self._frame)
+                shade = QColor(0, 0, 0, 46)
+                for y in range(k - 1, BASE_H * k, k):
+                    sp.fillRect(0, y, BASE_W * k, 1, shade)
+                sp.end()
+        p.setRenderHint(QPainter.SmoothPixmapTransform, True)
+        p.drawImage(target, self._frame)
+        p.end()
+
+    def resizeEvent(self, event):
+        self._frame = None
+        super().resizeEvent(event)
+
+    def mousePressEvent(self, event):
+        self.clicked.emit()
+        super().mousePressEvent(event)
