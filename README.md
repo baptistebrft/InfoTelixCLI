@@ -251,7 +251,7 @@ Pousser une étiquette publie une version avec les installateurs et les
 archives portables :
 
 ```bash
-git tag v1.1.0
+git tag v1.2.0
 git push --tags
 ```
 

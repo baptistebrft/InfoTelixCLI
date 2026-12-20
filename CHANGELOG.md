@@ -6,6 +6,10 @@ le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [1.2.0] — 2026-12-20
+
+Installateurs animés pour les trois systèmes.
+
 ### Ajouté
 
 - Programmes d'installation pour les trois systèmes : `.exe` et `.msi` pour
@@ -165,6 +169,7 @@ Linux. Le client en mode terminal des versions 0.3.x est remplacé.
 - Affichage horizontal doublé pour respecter les proportions de la page.
 - Grille 40 × 25 et centrage conservés.
 
-[Non publié]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.1.0...HEAD
+[Non publié]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/baptistebrft/InfoTelixEmulate/releases/tag/v1.0.0
