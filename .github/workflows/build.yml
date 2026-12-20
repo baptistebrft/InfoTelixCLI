@@ -57,6 +57,11 @@ jobs:
       - name: Icône
         run: python packaging/make_icon.py
 
+      - name: Version
+        shell: bash
+        run: echo "VERSION=$(python -c "import re;print(re.search(r\"__version__ = '(.+)'\", open('src/infotelix/__init__.py').read()).group(1))")" >> "$GITHUB_ENV"
+
+      # --- Application portable (un seul fichier, comme avant) ----------------
       - name: Compilation Windows
         if: runner.os == 'Windows'
         run: >
@@ -79,6 +84,7 @@ jobs:
         run: >
           pyinstaller --noconfirm --clean --onefile --name infotelix
           --paths src --collect-data certifi --add-data "src/infotelix/data:infotelix/data"
+          --add-binary "/usr/lib/x86_64-linux-gnu/libxcb-cursor.so.0:."
           packaging/launcher.py
 
       - name: Archive Windows
@@ -99,10 +105,79 @@ jobs:
           chmod +x pkg/infotelix/infotelix pkg/infotelix/install.sh
           tar -C pkg -czf InfoTelix-${{ matrix.name }}.tar.gz infotelix
 
+      # --- Programme d'installation animé --------------------------------------
+      # L'application installée est la version « dossier » (démarrage plus rapide).
+      - name: Application à installer (Windows)
+        if: runner.os == 'Windows'
+        run: >
+          pyinstaller --noconfirm --windowed --onedir --name InfoTelix
+          --distpath build/onedir --workpath build/onedir-work
+          --icon packaging/icon.png --paths src
+          --collect-data certifi --add-data "src/infotelix/data:infotelix/data"
+          packaging/launcher.py
+
+      - name: Application à installer (Linux)
+        if: runner.os == 'Linux'
+        run: >
+          pyinstaller --noconfirm --onedir --name infotelix
+          --distpath build/onedir --workpath build/onedir-work
+          --paths src --collect-data certifi --add-data "src/infotelix/data:infotelix/data"
+          --add-binary "/usr/lib/x86_64-linux-gnu/libxcb-cursor.so.0:."
+          packaging/launcher.py
+
+      - name: Archive embarquée
+        shell: bash
+        run: |
+          case "${{ runner.os }}" in
+            Windows) python packaging/make_payload.py build/onedir/InfoTelix InfoTelix.exe build/payload ;;
+            macOS)   python packaging/make_payload.py "dist/Info Telix.app" "Info Telix.app" build/payload ;;
+            Linux)   python packaging/make_payload.py build/onedir/infotelix infotelix build/payload ;;
+          esac
+
+      - name: Assistant d'installation
+        shell: bash
+        env:
+          INFOTELIX_PAYLOAD: build/payload
+          INFOTELIX_SETUP_NOM: InfoTelix-Setup-${{ matrix.name }}
+          INFOTELIX_BINAIRES: ${{ runner.os == 'Linux' && '/usr/lib/x86_64-linux-gnu/libxcb-cursor.so.0' || '' }}
+        run: pyinstaller --noconfirm --distpath build/setup --workpath build/setup-work packaging/setup.spec
+
+      - name: Installateur Windows (.exe)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: cp build/setup/InfoTelix-Setup-${{ matrix.name }}.exe .
+
+      - name: Installateur Windows (.msi)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+          python packaging/msi/licence_rtf.py LICENSE build/msi/licence.rtf
+          wix build packaging/msi/infotelix.wxs -arch x64 -ext WixToolset.UI.wixext -culture fr-FR \
+            -d Version=$VERSION -bindpath app=build/onedir/InfoTelix -bindpath licence=build/msi \
+            -o InfoTelix-${{ matrix.name }}.msi
+
+      - name: Installateur macOS (.dmg)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p build/dmg
+          cp -R "build/setup/Installer Info Telix.app" build/dmg/
+          hdiutil create -volname "Info Télix" -srcfolder build/dmg -ov -format UDZO \
+            InfoTelix-${{ matrix.name }}.dmg
+
+      - name: Installateur Linux (.run)
+        if: runner.os == 'Linux'
+        run: |
+          cp build/setup/InfoTelix-Setup-${{ matrix.name }} InfoTelix-Setup-${{ matrix.name }}.run
+          chmod +x InfoTelix-Setup-${{ matrix.name }}.run
+
       - uses: actions/upload-artifact@v4
         with:
           name: InfoTelix-${{ matrix.name }}
-          path: InfoTelix-${{ matrix.name }}.*
+          path: |
+            InfoTelix-${{ matrix.name }}.*
+            InfoTelix-Setup-${{ matrix.name }}.*
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

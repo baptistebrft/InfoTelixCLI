@@ -6,6 +6,23 @@ le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [1.2.0] — 2026-12-20
+
+Installateurs animés pour les trois systèmes.
+
+### Ajouté
+
+- Programmes d'installation pour les trois systèmes : `.exe` et `.msi` pour
+  Windows, `.dmg` pour macOS, `.run` pour Linux.
+- Assistant d'installation animé, dans le style du site : Minitel qui
+  s'allume et tape son texte, pages qui glissent, anneau de progression,
+  mosaïque Vidéotex qui se remplit pendant la copie, étapes cochées une à
+  une, coche finale. L'installation prend une quinzaine de secondes pour
+  qu'on la voie se dérouler.
+- Raccourcis (menu Démarrer, Bureau, menu des applications, Dock), commande
+  `infotelix` sous Linux, inscription dans « Applications » de Windows et
+  script de désinstallation. Une installation interrompue est défaite.
+
 ## [1.1.0] — 2026-12-20
 
 Nouvelle interface, inspirée des logiciels Minitel pour PC des années 2000,
@@ -152,6 +169,7 @@ Linux. Le client en mode terminal des versions 0.3.x est remplacé.
 - Affichage horizontal doublé pour respecter les proportions de la page.
 - Grille 40 × 25 et centrage conservés.
 
-[Non publié]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.1.0...HEAD
+[Non publié]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/baptistebrft/InfoTelixEmulate/releases/tag/v1.0.0
