@@ -6,6 +6,40 @@ le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [1.1.0] — 2026-12-20
+
+Nouvelle interface, inspirée des logiciels Minitel pour PC des années 2000,
+dessinée au pixel dans un style Windows 98.
+
+### Ajouté
+
+- Touches cliquables dans la page : les noms de touches écrits en capitales
+  ou en vidéo inverse (ENVOI, SUITE, RETOUR, SOMMAIRE, GUIDE, ANNULATION,
+  CORRECTION, RÉPÉTITION, CONNEXION/FIN) s'inversent au survol et envoient la
+  touche au clic. Accents et caractères en double taille sont reconnus.
+- Panneau de services : Appeler / Raccrocher, Services, Ouvrir, Copier,
+  Capture, Couleur, Clavier.
+- Compteur de durée de connexion sur afficheur à 7 segments, avec le nom du
+  service.
+- Fond d'écran : paysage flouté en 4K, image personnelle floutée
+  automatiquement, ou fond uni (*Affichage → Fond d'écran*).
+- Plaque Info Télix encadrée et vissée, symbole marche/arrêt sur Cx / Fin.
+
+### Modifié
+
+- Nouvelle disposition : grand écran, panneau à droite, deux rangées de
+  touches de fonction en bas ; le clavier Minitel à l'écran est masqué par
+  défaut (`Ctrl+K` ou bouton Clavier).
+- Habillage entièrement dessiné (biseaux, police nette sans lissage, gris
+  #c0c0c0) ; menus, boîtes de dialogue et barre d'état assortis.
+- Écran encastré dans un cadre en creux, image toujours nette.
+- Lancement silencieux sous Linux (plus de messages GTK, gvfs ou atspi dans
+  le terminal).
+
+### Corrigé
+
+- Zone noire qui débordait du cadre et écran flou dans les petites fenêtres.
+
 ## [1.0.0] — 2026-12-20
 
 Info Télix devient une application de bureau native pour Windows, macOS et
@@ -118,5 +152,6 @@ Linux. Le client en mode terminal des versions 0.3.x est remplacé.
 - Affichage horizontal doublé pour respecter les proportions de la page.
 - Grille 40 × 25 et centrage conservés.
 
-[Non publié]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.0.0...HEAD
+[Non publié]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/baptistebrft/InfoTelixEmulate/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/baptistebrft/InfoTelixEmulate/releases/tag/v1.0.0

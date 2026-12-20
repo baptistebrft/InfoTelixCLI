@@ -19,6 +19,7 @@ caractère mosaïque. Ce calcul est fait à l'affichage par :meth:`Terminal.row_
 exactement comme sur le terminal : réécrire un délimiteur modifie donc
 toute la zone qui le suit.
 """
+import re
 import unicodedata
 
 COLS, ROWS = 40, 25
@@ -125,6 +126,20 @@ class Cell:
     def __repr__(self):
         kind = ('CHAR', 'MOSAIC', 'DELIM')[self.kind]
         return f'<Cell {kind} {self.char!r} 0x{self.code:02X} fg={self.fg} bg={self.bg}>'
+
+
+_SPOT_NAMES = {
+    'ENVOI': 'Envoi', 'RETOUR': 'Retour', 'REPETITION': 'Répétition', 'GUIDE': 'Guide',
+    'ANNULATION': 'Annulation', 'SOMMAIRE': 'Sommaire', 'CORRECTION': 'Correction',
+    'SUITE': 'Suite', 'CONNEXION/FIN': 'Connexion/Fin', 'CNX/FIN': 'Connexion/Fin',
+}
+_SPOT_RE = re.compile(r'(?<![A-Z0-9])(' + '|'.join(
+    sorted(map(re.escape, _SPOT_NAMES), key=len, reverse=True)) + r')(?![A-Z0-9])')
+
+
+def _strip_accents(text):
+    """Retire les accents caractère par caractère (même longueur)."""
+    return ''.join(unicodedata.normalize('NFD', c)[0] for c in text)
 
 
 def blank_cell():
@@ -785,6 +800,37 @@ class Terminal:
     def text(self, row):
         """Texte brut d'une rangée (tests, copier)."""
         return ''.join(c.char if c.kind != MOSAIC else ' ' for c in self.cells[row])
+
+    def function_spots(self):
+        """Noms de touches de fonction affichés sur la page, à rendre cliquables.
+
+        Un mot compte s'il est écrit en capitales ou en vidéo inverse, comme les
+        services Minitel présentent leurs touches (« Tapez SUITE », « ENVOI »).
+        Renvoie des tuples (rangée, première colonne, dernière colonne, touche).
+        """
+        spots = []
+        for row in range(1, ROWS):
+            chars, cols, inv = [], [], []
+            for col, c in enumerate(self.cells[row]):
+                if c.kind == MOSAIC or c.px:
+                    if c.px and cols:
+                        cols[-1] = (cols[-1][0], col)
+                        continue
+                    ch = ' '
+                else:
+                    ch = c.char or ' '
+                chars.append(ch)
+                cols.append((col, col))
+                inv.append(c.invert)
+            text = ''.join(chars)
+            plain = _strip_accents(text).upper()
+            for m in _SPOT_RE.finditer(plain):
+                a, b = m.start(), m.end() - 1
+                word = text[a:b + 1]
+                if word != word.upper() and not all(inv[a:b + 1]):
+                    continue
+                spots.append((row, cols[a][0], cols[b][1], _SPOT_NAMES[m.group(1)]))
+        return spots
 
     def has_blink(self):
         return any(c.blink for r in self.cells for c in r)

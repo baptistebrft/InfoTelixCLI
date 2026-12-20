@@ -40,7 +40,7 @@ def centered(row, s, color=7, size=None):
 
 
 def welcome_page(server, version):
-    blue, cyan, yellow, white, black = 4, 6, 3, 7, 0
+    blue, cyan, yellow, white = 4, 6, 3, 7
     p = bytearray(b'\x14' + FF)
     for row in (1, 2, 3, 4):
         p += band(row, blue)

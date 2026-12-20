@@ -2,20 +2,23 @@
 
 **Émulateur de terminal Minitel (Vidéotex) pour Windows, macOS et Linux.**
 
-Info Télix reproduit un Minitel dans une application de bureau native :
-écran 40 × 25 au format 4:3, clavier AZERTY et pavé des touches de fonction,
-tous utilisables à la souris comme au clavier. L'application se connecte aux
-services Vidéotex en activité par WebSocket (passerelles MiniPavi et
-compatibles).
+Info Télix reproduit un Minitel dans une application de bureau native, à la
+manière des logiciels Minitel des années 2000 : grand écran 40 × 25 au format
+4:3, touches de fonction, panneau de services et compteur de durée, dans un
+habillage façon Windows 98. Tout se clique à la souris ou s'utilise au
+clavier, y compris les touches écrites sur les pages (**ENVOI**, **SUITE**…).
+L'application se connecte aux services Vidéotex en activité par WebSocket
+(passerelles MiniPavi et compatibles).
 
 <p align="center">
-  <img src="docs/capture.png" alt="Fenêtre d'Info Télix" width="560">
+  <img src="docs/capture.png" alt="Fenêtre d'Info Télix" width="720">
 </p>
 
 ## Sommaire
 
 - [Téléchargement](#téléchargement)
 - [Premiers pas](#premiers-pas)
+- [La fenêtre](#la-fenêtre)
 - [Clavier](#clavier)
 - [Menus et options](#menus-et-options)
 - [Ligne de commande](#ligne-de-commande)
@@ -51,13 +54,25 @@ Sur un Mac Intel, utiliser l'[installation depuis les sources](#installation-dep
 
 1. Lancer Info Télix. L'écran d'accueil s'affiche ; la ligne de service porte
    l'indicateur **F** (fin de communication).
-2. Appuyer sur **Connexion/Fin** : la touche rouge à l'écran, ou **F9**.
-   Le voyant passe à **EN LIGNE** et l'indicateur à **C**.
+2. Appuyer sur **Cx / Fin** (en bas à gauche), sur **Appeler** dans le
+   panneau de droite, ou sur **F9**. Le voyant passe à **En ligne**,
+   l'indicateur à **C** et le compteur de durée démarre.
 3. Naviguer avec le clavier et les touches de fonction, comme sur un Minitel.
-4. Appuyer de nouveau sur **Connexion/Fin** pour raccrocher.
+   Les touches écrites sur la page se cliquent aussi.
+4. Appuyer de nouveau sur **Cx / Fin** (ou **Raccrocher**) pour couper.
 
 Le service appelé par défaut est `wss://cli.kozo.ovh:8181/`. Pour en changer :
 *Fichier → Changer de service* (`Ctrl+L`).
+
+## La fenêtre
+
+| Zone | Contenu |
+|---|---|
+| **Écran** | Page Minitel au format 4:3, dans son cadre. Les noms de touches écrits en capitales ou en vidéo inverse (ENVOI, SUITE, RETOUR, SOMMAIRE, GUIDE, ANNULATION, CORRECTION, RÉPÉTITION, CONNEXION/FIN) sont cliquables : au survol, ils s'inversent et la souris devient une main. |
+| **Touches de fonction** | **Cx / Fin** à gauche, puis Sommaire, Annulation, Retour, Répétition, Guide, Correction, Suite et **Envoi** (en vert), avec leur raccourci PC. |
+| **Panneau de droite** | Plaque Info Télix ; boutons **Appeler / Raccrocher**, **Services**, **Ouvrir**, **Copier**, **Capture**, **Couleur** et **Clavier** ; compteur de **Durée** à afficheur 7 segments avec le nom du service ; voyant de ligne. |
+| **Clavier Minitel** | Clavier AZERTY cliquable, masqué par défaut : bouton **Clavier** ou `Ctrl+K`. |
+| **Fond d'écran** | Paysage flouté derrière les panneaux, remplaçable par une image personnelle (floutée automatiquement) ou un fond uni. |
 
 ## Clavier
 
@@ -98,7 +113,7 @@ restent disponibles.
 | Menu | Commandes |
 |---|---|
 | **Fichier** | Connexion / Fin · Changer de service (`Ctrl+L`) · Ouvrir une page `.vdt` (`Ctrl+O`) · Enregistrer le flux reçu (`Ctrl+Maj+S`) · Capture d'écran PNG (`Ctrl+S`) · Copier le texte de l'écran (`Ctrl+Maj+C`) · Quitter (`Ctrl+Q`) |
-| **Affichage** | Écran couleur ou monochrome (niveaux de gris du Minitel 1B) · Trame du tube cathodique · Clavier à l'écran (`Ctrl+K`) · Plein écran (`F11`) |
+| **Affichage** | Écran couleur ou monochrome (niveaux de gris du Minitel 1B) · Trame du tube cathodique · Clavier à l'écran (`Ctrl+K`) · Fond d'écran : paysage, image personnelle ou uni · Plein écran (`F11`) |
 | **Options** | Connexion automatique au démarrage · Réinitialiser le terminal |
 | **Aide** | Touches du clavier · À propos |
 
@@ -190,7 +205,9 @@ PYTHONPATH=src .venv/bin/python -m infotelix
 | `src/infotelix/videotex.py` | Mémoire d'écran et décodeur Vidéotex, sans dépendance graphique |
 | `src/infotelix/font.py` | Police bitmap 8 × 10 |
 | `src/infotelix/screen.py` | Rendu de l'écran (Qt) |
-| `src/infotelix/window.py` | Fenêtre, boîtier, clavier cliquable, menus |
+| `src/infotelix/window.py` | Fenêtre, disposition, menus, connexion des touches |
+| `src/infotelix/skin.py` | Habillage dessiné au pixel : panneaux, touches, plaque, afficheur 7 segments |
+| `src/infotelix/data/fond.jpg` | Fond d'écran (généré par `packaging/make_wallpaper.py`) |
 | `src/infotelix/keyboard.py` | Correspondance clavier PC → Minitel |
 | `src/infotelix/connection.py` | Liaison WebSocket |
 | `src/infotelix/pages.py` | Pages Vidéotex produites localement (accueil, messages) |
@@ -211,7 +228,7 @@ exécutables avec PyInstaller sur Windows, macOS et Linux, à chaque push sur
 avec les trois archives :
 
 ```bash
-git tag v1.0.0
+git tag v1.1.0
 git push --tags
 ```
 
