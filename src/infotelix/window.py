@@ -2,9 +2,9 @@
 import os
 import time
 
-from PySide6.QtCore import QByteArray, QSettings, QSize, Qt, QTimer
-from PySide6.QtGui import (QAction, QActionGroup, QColor, QFont, QIcon, QKeySequence,
-                           QPainter, QPainterPath, QPen, QPixmap)
+from PySide6.QtCore import QByteArray, QRectF, QSettings, QSize, Qt, QTimer
+from PySide6.QtGui import (QAction, QActionGroup, QColor, QIcon, QKeySequence,
+                           QLinearGradient, QPainter, QPen, QPixmap)
 from PySide6.QtWidgets import (QApplication, QFileDialog, QGridLayout, QHBoxLayout,
                                QInputDialog, QLabel, QMainWindow, QMessageBox,
                                QPushButton, QSizePolicy, QVBoxLayout, QWidget)
@@ -30,36 +30,40 @@ LABEL = QColor('#6d6657')
 
 STYLE = """
 QPushButton {
-    font-size: 12px; border-radius: 4px; padding: 0 4px;
-    min-height: 30px;
+    font-size: 11px; font-weight: 600; border-radius: 5px; padding: 0 4px;
+    min-height: 26px;
 }
 QPushButton[role="alpha"] {
-    background: #3e3833; color: #eee8da; border: 1px solid #221e1b;
-    border-bottom: 3px solid #1b1815; font-weight: 600;
+    color: #efe9dc; border: 1px solid #1c1916; border-bottom: 3px solid #161310;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4b443e, stop:1 #383230);
 }
+QPushButton[role="alpha"]:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #544c45, stop:1 #3f3935); }
 QPushButton[role="alpha"]:pressed, QPushButton[role="alpha"][down="true"] {
-    background: #2e2925; border-bottom: 1px solid #1b1815; padding-top: 2px;
+    background: #2f2a26; border-bottom: 1px solid #161310; padding-top: 2px;
 }
-QPushButton[role="alpha"]:checked { background: #5b5048; }
+QPushButton[role="alpha"]:checked { background: #6a5d53; border-bottom: 1px solid #161310; }
 QPushButton[role="function"] {
-    background: #ece7dc; color: #2c2925; border: 1px solid #9b927f;
-    border-bottom: 3px solid #8a826f; font-size: 11px; font-weight: 600;
-    min-width: 92px; text-align: center;
+    color: #2c2925; border: 1px solid #9d9481; border-bottom: 3px solid #8b836f;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f4f1ea, stop:1 #e1dbce);
+    min-width: 84px;
 }
+QPushButton[role="function"]:hover { background: #f7f5ef; }
 QPushButton[role="function"]:pressed, QPushButton[role="function"][down="true"] {
-    background: #d9d3c6; border-bottom: 1px solid #8a826f; padding-top: 2px;
+    background: #d6d0c2; border-bottom: 1px solid #8b836f; padding-top: 2px;
 }
 QPushButton[role="power"] {
-    background: #7d2a22; color: #f6efe6; border: 1px solid #4f1914;
-    border-bottom: 3px solid #43140f; font-size: 11px; font-weight: 700;
+    color: #f7efe6; border: 1px solid #4f1914; border-bottom: 3px solid #3f120e;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #93362a, stop:1 #772a21);
 }
+QPushButton[role="power"]:hover { background: #9b3a2d; }
 QPushButton[role="power"]:pressed, QPushButton[role="power"][down="true"] {
-    background: #6a231c; border-bottom: 1px solid #43140f; padding-top: 2px;
+    background: #66231c; border-bottom: 1px solid #3f120e; padding-top: 2px;
 }
-QLabel#brand { color: #6d6657; font-size: 13px; font-weight: 700; letter-spacing: 3px; }
-QLabel#ledText { color: #6d6657; font-size: 10px; letter-spacing: 1px; }
-QStatusBar { background: #e9e5dc; color: #3b3832; }
-QStatusBar QLabel { color: #3b3832; padding: 0 6px; }
+QLabel#brand { color: #7a7262; font-size: 12px; font-weight: 700; letter-spacing: 4px; }
+QLabel#ledText { color: #7a7262; font-size: 10px; font-weight: 600; letter-spacing: 1px; }
+QStatusBar { background: #e7e2d7; color: #3b3832; border-top: 1px solid #c9c1ae; }
+QStatusBar QLabel { color: #4a463e; padding: 0 6px; }
+QMenuBar { background: #e7e2d7; border-bottom: 1px solid #c9c1ae; }
 """
 
 
@@ -117,7 +121,6 @@ class Body(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.screen_frame = None
         self.panel_top = None
         self.setFocusPolicy(Qt.StrongFocus)
         self.key_handler = None
@@ -126,24 +129,21 @@ class Body(QWidget):
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), QColor('#9d9585'))
-        r = self.rect().adjusted(6, 6, -6, -6)
-        path = QPainterPath()
-        path.addRoundedRect(r, 18, 18)
-        p.setPen(QPen(CASE_EDGE, 2))
-        p.setBrush(CASE)
-        p.drawPath(path)
+        r = self.rect()
+        case = QLinearGradient(0, 0, 0, r.height())
+        case.setColorAt(0.0, QColor('#ddd6c7'))
+        case.setColorAt(1.0, QColor('#c9c1ae'))
+        p.fillRect(r, case)
         if self.panel_top is not None:
-            panel = r.adjusted(10, 0, -10, -10)
+            panel = QRectF(r).adjusted(14, 0, -14, -12)
             panel.setTop(self.panel_top)
-            p.setPen(QPen(QColor('#ada48f'), 1))
-            p.setBrush(PANEL)
+            grad = QLinearGradient(panel.topLeft(), panel.bottomLeft())
+            grad.setColorAt(0.0, QColor('#b3aa95'))
+            grad.setColorAt(0.06, QColor('#c2b9a5'))
+            grad.setColorAt(1.0, QColor('#c7bfab'))
+            p.setPen(QPen(QColor('#a69d88'), 1))
+            p.setBrush(grad)
             p.drawRoundedRect(panel, 10, 10)
-        if self.screen_frame is not None:
-            f = self.screen_frame.adjusted(-14, -14, 14, 14)
-            p.setPen(QPen(QColor('#14130f'), 2))
-            p.setBrush(BEZEL)
-            p.drawRoundedRect(f, 16, 16)
         p.end()
 
     def keyPressEvent(self, event):
@@ -243,7 +243,7 @@ class MainWindow(QMainWindow):
         if isinstance(geometry, QByteArray) and not geometry.isEmpty():
             self.restoreGeometry(geometry)
         else:
-            self.resize(860, 960 if kb else 720)
+            self._default_size(kb)
 
         self._update_status()
         if vdt:
@@ -263,7 +263,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.body)
 
         outer = QVBoxLayout(self.body)
-        outer.setContentsMargins(42, 40, 42, 26)
+        outer.setContentsMargins(18, 14, 18, 12)
         outer.setSpacing(0)
 
         self.screen = ScreenWidget(self.terminal)
@@ -271,7 +271,7 @@ class MainWindow(QMainWindow):
         outer.addWidget(self.screen, 1)
 
         strip = QHBoxLayout()
-        strip.setContentsMargins(4, 24, 4, 14)
+        strip.setContentsMargins(10, 6, 12, 10)
         brand = QLabel('INFO TÉLIX')
         brand.setObjectName('brand')
         strip.addWidget(brand)
@@ -286,12 +286,12 @@ class MainWindow(QMainWindow):
 
         self.keyboard = QWidget()
         kb = QHBoxLayout(self.keyboard)
-        kb.setContentsMargins(14, 14, 14, 10)
-        kb.setSpacing(18)
+        kb.setContentsMargins(26, 12, 26, 20)
+        kb.setSpacing(20)
 
         alpha = QGridLayout()
         alpha.setHorizontalSpacing(5)
-        alpha.setVerticalSpacing(6)
+        alpha.setVerticalSpacing(5)
         self.alpha_keys = []
         for r, row in enumerate(ALPHA_ROWS):
             offset = (0, 1, 1, 2)[r]
@@ -321,7 +321,7 @@ class MainWindow(QMainWindow):
 
         fpad = QGridLayout()
         fpad.setHorizontalSpacing(6)
-        fpad.setVerticalSpacing(6)
+        fpad.setVerticalSpacing(5)
         self.function_buttons = {}
         power = Key('Connexion / Fin', 'power')
         power.setToolTip('Connexion / Fin (F9)\nMaj + Connexion/Fin : envoie la touche au service sans raccrocher')
@@ -440,10 +440,6 @@ class MainWindow(QMainWindow):
             self.showFullScreen()
 
     def _update_frames(self):
-        g = self.screen.geometry()
-        t = self.screen._target_rect()
-        self.body.screen_frame = g.adjusted(int(t.left()), int(t.top()),
-                                            -int(g.width() - t.right()), -int(g.height() - t.bottom()))
         self.body.panel_top = self.keyboard.geometry().top() if self.keyboard.isVisible() else None
         self.body.update()
 
@@ -454,6 +450,13 @@ class MainWindow(QMainWindow):
     def showEvent(self, event):
         super().showEvent(event)
         QTimer.singleShot(0, self._update_frames)
+
+    def _default_size(self, keyboard):
+        avail = QApplication.primaryScreen().availableGeometry()
+        height = min(avail.height() - 60, 900 if keyboard else 700)
+        chrome = 290 if keyboard else 110     # menus, bandeau, clavier, barre d'état
+        width = int(max(760 if keyboard else 520, (height - chrome) * 4 / 3 + 70))
+        self.resize(min(width, avail.width() - 40), height)
 
     def _update_status(self):
         texts = {

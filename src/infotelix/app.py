@@ -17,6 +17,7 @@ def main():
 
     server = args.server or os.environ.get('INFOTELIX_SERVER') or None
     _check_linux_display()
+    _quiet_linux_environment()
 
     from PySide6.QtWidgets import QApplication
     from .window import MainWindow, app_icon
@@ -31,6 +32,22 @@ def main():
                         color=False if args.mono else None, vdt=args.vdt)
     window.show()
     sys.exit(app.exec())
+
+
+def _quiet_linux_environment():
+    """Évite les messages GTK/GIO parasites au lancement sous Linux.
+
+    L'exécutable embarque ses propres bibliothèques : charger le thème GTK du
+    système y mélange des versions de GLib incompatibles (modules gvfs, xapp).
+    L'application a son propre style, le thème GTK ne lui apporte rien.
+    """
+    if not sys.platform.startswith('linux'):
+        return
+    rules = os.environ.get('QT_LOGGING_RULES', '')
+    os.environ['QT_LOGGING_RULES'] = ';'.join(
+        r for r in (rules, 'qt.accessibility.atspi=false') if r)
+    if getattr(sys, 'frozen', False):
+        os.environ.setdefault('QT_QPA_PLATFORMTHEME', 'generic')
 
 
 def _check_linux_display():

@@ -4,12 +4,15 @@ Le terminal est d'abord dessiné en 320 x 250 points (40 x 25 cellules de
 8 x 10), puis agrandi d'un facteur entier sans lissage et enfin ajusté à la
 surface disponible au format 4:3 du tube.
 """
-from PySide6.QtCore import QRect, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QImage, QPainter
+import math
+
+from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import (QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen,
+                           QRadialGradient)
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from .font import BLANK, CELL_H, CELL_W, glyph
-from .videotex import CHAR, COLS, DELIM, MOSAIC, PALETTE_COLOR, PALETTE_GRAY, ROWS, mosaic_bits
+from .videotex import COLS, DELIM, MOSAIC, PALETTE_COLOR, PALETTE_GRAY, ROWS, mosaic_bits
 
 BASE_W, BASE_H = COLS * CELL_W, ROWS * CELL_H
 
@@ -138,8 +141,7 @@ class ScreenWidget(QWidget):
         self._frame = None
         self.setFocusPolicy(Qt.NoFocus)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.setMinimumSize(BASE_W, BASE_H)
-        self.setAttribute(Qt.WA_OpaquePaintEvent)
+        self.setMinimumSize(360, 270)
 
         self._refresh = QTimer(self)
         self._refresh.setSingleShot(True)
@@ -186,28 +188,75 @@ class ScreenWidget(QWidget):
         self._frame = None
         self.update()
 
-    def _target_rect(self):
-        w, h = self.width(), self.height()
-        tw = min(w, h * 4 / 3)
+    def _geometry(self):
+        """Rectangles du cadre, du tube et de l'image (format 4:3)."""
+        r = QRectF(self.rect())
+        bezel = max(12.0, min(r.width(), r.height()) * 0.035)
+        avail = r.adjusted(bezel, bezel, -bezel, -bezel)
+        tw = min(avail.width(), avail.height() * 4 / 3)
         th = tw * 3 / 4
-        return QRectF((w - tw) / 2, (h - th) / 2, tw, th)
+        tube = QRectF(avail.center().x() - tw / 2, avail.center().y() - th / 2, tw, th)
+        frame = tube.adjusted(-bezel, -bezel, bezel, bezel)
+        margin = tw * 0.03
+        image = tube.adjusted(margin, margin * 0.9, -margin, -margin * 0.9)
+        return frame, tube, image, bezel
 
-    def paintEvent(self, event):
-        p = QPainter(self)
-        p.fillRect(self.rect(), QColor(8, 9, 8))
-        target = self._target_rect()
-        k = max(1, int(target.height() // BASE_H))
+    def tube_rect(self):
+        return self._geometry()[0]
+
+    def _scaled_frame(self, height_px):
+        """Agrandissement entier sans lissage, au moins aussi grand que la cible."""
+        k = max(1, math.ceil(height_px / BASE_H))
         if self._frame is None or self._frame.height() != BASE_H * k:
-            self._frame = self.renderer.image.scaled(BASE_W * k, BASE_H * k,
-                                                     Qt.IgnoreAspectRatio, Qt.FastTransformation)
+            frame = self.renderer.image.scaled(BASE_W * k, BASE_H * k,
+                                               Qt.IgnoreAspectRatio, Qt.FastTransformation)
             if self.scanlines and k >= 3:
-                sp = QPainter(self._frame)
-                shade = QColor(0, 0, 0, 46)
+                sp = QPainter(frame)
+                shade = QColor(0, 0, 0, 52)
                 for y in range(k - 1, BASE_H * k, k):
                     sp.fillRect(0, y, BASE_W * k, 1, shade)
                 sp.end()
+            self._frame = frame
+        return self._frame
+
+    def paintEvent(self, event):
+        frame, tube, image, bezel = self._geometry()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+
+        # Cadre en plastique sombre, légèrement bombé.
+        grad = QLinearGradient(frame.topLeft(), frame.bottomLeft())
+        grad.setColorAt(0.0, QColor('#3a3833'))
+        grad.setColorAt(1.0, QColor('#23221f'))
+        p.setPen(QPen(QColor('#161512'), 1.5))
+        p.setBrush(grad)
+        p.drawRoundedRect(frame, bezel * 1.1, bezel * 1.1)
+
+        # Tube : verre noir aux coins arrondis.
+        radius = tube.width() * 0.035
+        path = QPainterPath()
+        path.addRoundedRect(tube, radius, radius)
+        p.setPen(Qt.NoPen)
+        p.fillPath(path, QColor(6, 7, 6))
+        p.save()
+        p.setClipPath(path)
+        dpr = self.devicePixelRatioF()
+        scaled = self._scaled_frame(image.height() * dpr)
         p.setRenderHint(QPainter.SmoothPixmapTransform, True)
-        p.drawImage(target, self._frame)
+        p.drawImage(image, scaled)
+        # Vignettage et reflet très discrets.
+        vignette = QRadialGradient(tube.center(), tube.width() * 0.75)
+        vignette.setColorAt(0.65, QColor(0, 0, 0, 0))
+        vignette.setColorAt(1.0, QColor(0, 0, 0, 120))
+        p.fillRect(tube, vignette)
+        glare = QLinearGradient(tube.topLeft(), tube.bottomLeft())
+        glare.setColorAt(0.0, QColor(255, 255, 255, 14))
+        glare.setColorAt(0.35, QColor(255, 255, 255, 0))
+        p.fillRect(tube, glare)
+        p.restore()
+        p.setPen(QPen(QColor(0, 0, 0, 160), 2))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(path)
         p.end()
 
     def resizeEvent(self, event):
